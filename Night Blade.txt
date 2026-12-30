@@ -210,7 +210,7 @@ task.spawn(function()
 end)
 
 -- ── Motyw ────────────────────────────────────────────────────────────────
-local orange = "#f35d12"
+local orange = "#a3e635"
 local UI_FONT = Enum.Font.GothamBold
 
 -- Kolory loadera i powiadomień.
@@ -220,7 +220,7 @@ local rowHoverColor = Color3.fromRGB(41, 41, 41)
 local lineColor = Color3.fromRGB(64, 64, 64)
 local separatorColor = Color3.fromRGB(64, 64, 64)
 local textColor = Color3.fromRGB(221, 221, 221)
-local accentColor = Color3.fromRGB(243, 93, 18)
+local accentColor = Color3.fromRGB(163, 230, 53)
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- LOADER
@@ -363,12 +363,12 @@ end)
 
 local contentLabel = Instance.new("TextLabel")
 contentLabel.Size = UDim2.new(1, -28, 1, -48)
-contentLabel.Position = UDim2.fromOffset(14, 44)
+contentLabel.Position = UDim2.fromOffset(14, 80) -- Night Blade TEST v8: napis wyzej niz v7 (nie tak nisko), bez podkreslenia pod napisem
 contentLabel.BackgroundTransparency = 1
-contentLabel.TextColor3 = Color3.fromRGB(142, 142, 150)
+contentLabel.TextColor3 = Color3.fromRGB(163, 230, 53) -- Night Blade TEST v5: limonkowy kolor liter loadera
 contentLabel.Font = Enum.Font.RobotoMono
 contentLabel.TextWrapped = false
-contentLabel.TextSize = 11
+contentLabel.TextSize = 11 -- Night Blade TEST v5: oryginalna wielkosc liter
 contentLabel.LineHeight = 1.05
 contentLabel.TextXAlignment = Enum.TextXAlignment.Left
 contentLabel.TextYAlignment = Enum.TextYAlignment.Top
@@ -617,46 +617,30 @@ local function showNotification(text)
 end
 
 local asciiLines = {
-	'######<font color="' .. orange .. '">%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%</font>######',
-	'######<font color="' .. orange .. '">%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%</font>######',
-	'######<font color="' .. orange .. '">%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%</font>######',
-	'######<font color="' .. orange .. '">%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%</font>######',
-	'######<font color="' .. orange .. '">%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%</font>######',
-	'######<font color="' .. orange .. '">%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%</font>######',
-	'###### @@@@@@        ##########        @@@@@@ ######',
-	'###### @@@@@@        ##########        @@@@@@ ######',
-	'###### @@@@@@        ##########        @@@@@@ ######',
-	'###### @@@@@@        ##########        @@@@@@ ######',
-	'###### @@@@@@        ##########        @@@@@@ ######',
-	'###### @@@@@@        ##########        @@@@@@ ######',
-	'###### ###################################### ######',
-	'###### ###################################### ######',
-	'###### ###################################### ######',
-	'###### ###################################### ######',
-	'###### ######                          ###### ######',
-	'###### ######                          ###### ######',
-	'###### ######                          ###### ######',
-	'###### ############      <font color="' .. orange .. '">@@@@@@@@@@@</font>   ###### ######',
-	'###### ############      <font color="' .. orange .. '">@@@@@@@@@@@</font>   ###### ######',
-	'###### ############      <font color="' .. orange .. '">@@@@@@@@@@@</font>   ###### ######',
-	'###### ###################################### ######',
-	'###### ###################################### ######',
-	'###### ###################################### ######',
+	'> loading, please wait...',
+	"",
+	'#   # #####  #### #   # #####   ####  #      ###  ####  #####',
+	'##  #   #   #     #   #   #     #   # #     #   # #   # #    ',
+	'# # #   #   #  ## #####   #     ####  #     ##### #   # #### ',
+	'#  ##   #   #   # #   #   #     #   # #     #   # #   # #    ',
+	'#   # #####  #### #   #   #     ####  ##### #   # ####  #####',
 }
 
 local function playSequence()
 	local visibleLines = {}
-	local drawDuration = 5
+	local drawDuration = 5 -- Night Blade TEST v6: tempo jak oryginal, plynnie znak po znaku od gory do dolu
 	local lineDelay = drawDuration / #asciiLines
 
-	for i = 1, #asciiLines do
+	local fullText = table.concat(asciiLines, "\n")
+	local startTime = os.clock()
+	while true do -- Night Blade TEST v4: plynne pisanie znak po znaku, od gornego wiersza do dolnego
 		if closed then
 			return
 		end
-
-		table.insert(visibleLines, asciiLines[i])
-		contentLabel.Text = table.concat(visibleLines, "\n")
-		task.wait(lineDelay)
+		local p = math.clamp((os.clock() - startTime) / drawDuration, 0, 1)
+		contentLabel.Text = p >= 1 and fullText or string.sub(fullText, 1, math.floor(p * #fullText))
+		if p >= 1 then break end
+		task.wait()
 	end
 
 	if closed then
@@ -666,9 +650,27 @@ local function playSequence()
 	contentLabel.Text = table.concat({
 		table.concat(asciiLines, "\n"),
 		"",
+		"> loading...",
+		"> loading BedWars modules, please wait...",
+		"> loading your saved config, syncing workspace...",
+		"> loading interface, preparing menu...",
+		"> checking session and workspace files...",
+		"> syncing settings, almost done...",
+		"> loaded successfully, welcome back!",
 		'<font color="' .. orange .. '">&gt; DONE</font>',
-		"Night Blade loader",
+		"",
+		"> modules loaded, interface ready...",
+		"> config loaded, workspace ready...",
+		"> have fun, good luck in game...",
+		"",
+		"Night Blade loader v8", -- Night Blade TEST v8: marker wersji
 		"Loading screen ready.",
+		"> ready",
+		"> ------------------------------------------",
+		"> thank you for using Night Blade",
+		"> have a great game, good luck!",
+		"",
+		"> loading screen finished",
 	}, "\n")
 
 	task.wait(0.6)
@@ -762,9 +764,9 @@ local slinky = {
 	activeBinds = {},
 	categories = {},
 	accent = {
-		hue = 0.0556,
-		sat = 0.926,
-		value = 0.953
+		hue = 0.2298, -- Night Blade TEST: limonka (bylo pomarancz 0.0556)
+		sat = 0.7696,
+		value = 0.902
 	},
 	heldKeybinds = {},
 	loaded = false,
@@ -1163,7 +1165,7 @@ repainted when the profile loads, which in BedWars waits for the game script. Th
 same entry for its console (savedGuiColor). Without one the accent stays the orange. ]]
 local ACCENT_PRESETS = {
 	Color3.fromRGB(250, 50, 56),
-	Color3.fromRGB(243, 93, 18),
+	Color3.fromRGB(163, 230, 53),
 	Color3.fromRGB(252, 179, 22),
 	Color3.fromRGB(5, 133, 104),
 	Color3.fromRGB(47, 122, 229),
@@ -1179,6 +1181,9 @@ local function savedAccentEntry()
 		local panes = saved and saved.settings
 		local pane = type(panes) == 'table' and panes.settings
 		local theme = type(pane) == 'table' and pane.gui_theme
+		if type(theme) == 'table' and type(theme.r) == 'number' and type(theme.g) == 'number' and type(theme.b) == 'number' and math.abs(theme.r - 0.9529) < 0.02 and math.abs(theme.g - 0.3647) < 0.02 and math.abs(theme.b - 0.0706) < 0.02 then
+			theme.r, theme.g, theme.b = 0.6392, 0.9020, 0.2078 -- Night Blade TEST: zapisany pomarancz -> limonka
+		end
 		return type(theme) == 'table' and theme or nil
 	end)
 	return ok and entry or nil
@@ -7663,7 +7668,7 @@ function build.lists()
 		friends = slinky:categoryList('Friends', {
 			size = UDim2.fromOffset(17, 16),
 			placeholder = 'Roblox username',
-			color = Color3.fromRGB(243, 93, 18),
+			color = Color3.fromRGB(163, 230, 53),
 			changed = function()
 				friends.update:Fire()
 				friends.colorUpdate:Fire(friendscolor.hue, friendscolor.sat, friendscolor.value)
@@ -14096,7 +14101,7 @@ components.categoryList = function(props, children, api)
 		objects = {},
 		options = {}
 	}
-	props.color = props.color or Color3.fromRGB(243, 93, 18)
+	props.color = props.color or Color3.fromRGB(163, 230, 53)
 
 	--[[
 		Two list shapes live in this component, and this is the switch between them.
@@ -14935,7 +14940,7 @@ end
 components.color = function(props, children, api)
 	--[[ An option that names no colour starts on the menu's orange, not the old teal; one that names a
 	hue keeps the full saturation and brightness it always had. ]]
-	local orangeHue, orangeSat, orangeValue = Color3.fromRGB(243, 93, 18):ToHSV()
+	local orangeHue, orangeSat, orangeValue = Color3.fromRGB(163, 230, 53):ToHSV()
 	--[[ The colour option's state: HSV, opacity and the rainbow switch, starting at the menu's orange
 	unless props give a hue. rainbowOffset is where this colour sits in the rainbow's cycle, set
 	from the Hue track while the rainbow runs. ]]
@@ -15876,7 +15881,7 @@ components.gui = function(props, children, api)
 	them. ]]
 	for index, name in TAB_ORDER do
 		tabButtons[name] = ui.text(tabsFrame, {Class = 'TextButton', Text = name, Size = 16, Weight = 'Medium',
-			Color = name == 'Unload' and theme.Red or theme.Text, AlignX = Enum.TextXAlignment.Center, Props = {
+			Color = name == 'Unload' and theme.Accent() or theme.Text, AlignX = Enum.TextXAlignment.Center, Props = {
 				Name = name,
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = UDim2.new((index - 1) / #TAB_ORDER, 6, 0.5, -1),
@@ -16531,9 +16536,9 @@ components.gui = function(props, children, api)
 		end)
 		local unload = name == 'Unload'
 		ui.hover(button, function()
-			button.TextColor3 = unload and theme.RedHover or theme.Lit
+			button.TextColor3 = unload and theme.Accent() or theme.Lit
 		end, function()
-			button.TextColor3 = unload and theme.Red or theme.Text
+			button.TextColor3 = unload and theme.Accent() or theme.Text
 		end)
 	end
 
@@ -16858,7 +16863,7 @@ components.gui = function(props, children, api)
 		end
 		layout.Zoom = factor
 		zoom.Scale = factor
-		local top, bottom = 12, 12
+		local top, bottom = 64, 12 -- Night Blade TEST v3: menu nizej na ekranie (nie pod sufitem)
 		if isMobile() then
 			local ok, inset, insetBottom = pcall(function()
 				return guiService:GetGuiInset()
@@ -16989,7 +16994,7 @@ end
 components.guiSlider = function(props, children, api)
 	local colors = {
 		Color3.fromRGB(250, 50, 56),
-		Color3.fromRGB(243, 93, 18),
+		Color3.fromRGB(163, 230, 53),
 		Color3.fromRGB(252, 179, 22),
 		Color3.fromRGB(5, 133, 104),
 		Color3.fromRGB(47, 122, 229),
@@ -17196,6 +17201,9 @@ components.guiSlider = function(props, children, api)
 		end
 
 		if store.isColor(value) then
+			if math.abs(value.r - 0.9529) < 0.02 and math.abs(value.g - 0.3647) < 0.02 and math.abs(value.b - 0.0706) < 0.02 then
+				value.r, value.g, value.b = 0.6392, 0.9020, 0.2078 -- Night Blade TEST: migracja pomarancz -> limonka
+			end
 			self:set(store.hsv(value.r, value.g, value.b))
 		elseif isFiniteNumber(value.preset) then
 			self:set(nil, nil, nil, value.preset)
@@ -19653,7 +19661,7 @@ components.list = function(props, children, api)
 		window = {Visible = false}
 	}
 
-	props.color = props.color or Color3.fromRGB(243, 93, 18)
+	props.color = props.color or Color3.fromRGB(163, 230, 53)
 	local textlist = ui.new('Frame', {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -20377,8 +20385,8 @@ pcall(function()
 	local rain = Instance.new("Frame")
 	rain.Name = "NightBladeRain" rain.Size = UDim2.fromScale(1, 1) rain.BackgroundTransparency = 1 rain.ClipsDescendants = true rain.BorderSizePixel = 0 rain.ZIndex = 2 rain.Visible = false rain.Parent = scaledGui
 	local drops = {}
-	for i = 1, 70 do
-		local drop = Instance.new("Frame")
+	for i = 1, 70 do -- Night Blade TEST v9: deszcz oryginalny, tylko dim ciemniejszy
+		local drop = Instance.new("Frame") -- Night Blade TEST v9: deszcz bez zmian wzgledem glownej wersji
 		drop.Name = "Drop" drop.Size = UDim2.fromOffset(1, math.random(10, 18)) drop.BackgroundColor3 = Color3.fromRGB(200, 215, 230) drop.BackgroundTransparency = 0.78 drop.BorderSizePixel = 0 drop.Rotation = 10 drop.Position = UDim2.fromScale(math.random(), math.random()) drop.Parent = rain
 		table.insert(drops, {part = drop, speed = 0.25 + math.random() * 0.3})
 	end
@@ -20402,7 +20410,7 @@ pcall(function()
 		pcall(function()
 			if openBg then
 				dim.Visible = true rain.Visible = true dim.BackgroundTransparency = 1
-				TweenService:Create(dim, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.55}):Play()
+				TweenService:Create(dim, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.35}):Play() -- Night Blade TEST v10: dim ciemniejszy = NIZSZE BackgroundTransparency (0.35); deszcz i blur bez zmian
 			else
 				TweenService:Create(dim, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {BackgroundTransparency = 1}):Play()
 				task.delay(0.4, function() if not clickGui.Visible then dim.Visible = false rain.Visible = false end end)
