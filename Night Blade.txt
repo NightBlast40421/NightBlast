@@ -22357,7 +22357,7 @@ function GetBestProjectile(Projectile, _aTBpkMzHfIutX)
 local _qkZYLzqKKMjaV, _PDpRfTUzs, _dCDElOZYmMQsl, _MOengPRJNHHD = 0, 0, nil
 for _aQHRMMoiaCY, _takXbFhmPBej in GetInventory(_aTBpkMzHfIutX).items do
 if table.find(Projectile.ammoItemTypes, _takXbFhmPBej.itemType) then local _GvEJcpybFZ = _wvkYwApXrC.ProjectileMeta[_takXbFhmPBej.itemType]
-local _WAUBlMJA = (_GvEJcpybFZ.gravitationalAcceleration and _GvEJcpybFZ.gravitationalAcceleration or _uolciUkF.Gravity) local _mzvALAyUPOR = (_GvEJcpybFZ.launchVelocity and _GvEJcpybFZ.launchVelocity or (62+38))
+local _WAUBlMJA = ((_GvEJcpybFZ and _GvEJcpybFZ.gravitationalAcceleration) or _uolciUkF.Gravity) local _mzvALAyUPOR = ((_GvEJcpybFZ and _GvEJcpybFZ.launchVelocity) or (62+38)) -- Night Blade: ProjectileMeta nil-safe
 if _GvEJcpybFZ then
 local _qjtTyeYwbPw = -1
 pcall(function()
@@ -22694,8 +22694,8 @@ end end return _tYTQRgeRNfzG, _AvsZayoMj, _aAUeZIhY
 end local function _KJiyDdlWKE(_aTBpkMzHfIutX)
 for _aQHRMMoiaCY, _takXbFhmPBej in next, GetInventory(_aTBpkMzHfIutX).items do
 if _takXbFhmPBej.itemType:find(string.char(115,110,111,119,98,97,108,108)) then
-local _DVZLoBDkgW = _wvkYwApXrC.ProjectileMeta[_takXbFhmPBej.itemType] local _WAUBlMJA = (_DVZLoBDkgW.gravitationalAcceleration and _DVZLoBDkgW.gravitationalAcceleration or _uolciUkF.Gravity)
-local _mzvALAyUPOR = (_DVZLoBDkgW.launchVelocity and _DVZLoBDkgW.launchVelocity or (57+43))
+local _DVZLoBDkgW = _wvkYwApXrC.ProjectileMeta[_takXbFhmPBej.itemType] local _WAUBlMJA = ((_DVZLoBDkgW and _DVZLoBDkgW.gravitationalAcceleration) or _uolciUkF.Gravity) -- Night Blade: ProjectileMeta nil-safe
+local _mzvALAyUPOR = ((_DVZLoBDkgW and _DVZLoBDkgW.launchVelocity) or (57+43))
 return _takXbFhmPBej, _WAUBlMJA, _mzvALAyUPOR
 end
 end
@@ -22705,8 +22705,8 @@ local function _UoASadmOtlpVXT(_aTBpkMzHfIutX)
 for _aQHRMMoiaCY, _takXbFhmPBej in next, GetInventory(_aTBpkMzHfIutX).items do
 if _takXbFhmPBej.itemType == string.char(102,105,114,101,98,97,108,108) then
 local _SgpqYFbidnjiNf = _wvkYwApXrC.ProjectileMeta[_takXbFhmPBej.itemType]
-local _WAUBlMJA = (_SgpqYFbidnjiNf.gravitationalAcceleration and _SgpqYFbidnjiNf.gravitationalAcceleration or _uolciUkF.Gravity)
-local _mzvALAyUPOR = (_SgpqYFbidnjiNf.launchVelocity and _SgpqYFbidnjiNf.launchVelocity or (34+66))
+local _WAUBlMJA = ((_SgpqYFbidnjiNf and _SgpqYFbidnjiNf.gravitationalAcceleration) or _uolciUkF.Gravity) -- Night Blade: ProjectileMeta nil-safe
+local _mzvALAyUPOR = ((_SgpqYFbidnjiNf and _SgpqYFbidnjiNf.launchVelocity) or (34+66))
 return _takXbFhmPBej, _WAUBlMJA, _mzvALAyUPOR
 end
 end
