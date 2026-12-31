@@ -647,7 +647,7 @@ local function playSequence()
 		return
 	end
 
-	contentLabel.Text = table.concat({
+	local finalText = table.concat({ -- Night Blade TEST v16: najpierw napis, potem dopisywane statusy
 		table.concat(asciiLines, "\n"),
 		"",
 		"> loading...",
@@ -657,7 +657,7 @@ local function playSequence()
 		"> checking session and workspace files...",
 		"> syncing settings, almost done...",
 		"> loaded successfully, welcome back!",
-		'<font color="' .. orange .. '">&gt; DONE</font>',
+		"> DONE",
 		"",
 		"> modules loaded, interface ready...",
 		"> config loaded, workspace ready...",
@@ -672,6 +672,21 @@ local function playSequence()
 		"",
 		"> loading screen finished",
 	}, "\n")
+
+	-- Night Blade TEST v16: statusy dopisuja sie plynnie znak po znaku (jak napis), zamiast wyskakiwac wszystkie naraz
+	local statusDuration = 4
+	local statusStart = os.clock()
+	while true do
+		if closed then
+			return
+		end
+		local p2 = math.clamp((os.clock() - statusStart) / statusDuration, 0, 1)
+		local n2 = math.floor(#fullText + p2 * (#finalText - #fullText))
+		contentLabel.Text = string.sub(finalText, 1, n2)
+		if p2 >= 1 then break end
+		task.wait()
+	end
+	contentLabel.Text = finalText
 
 	task.wait(0.6)
 	if closed then
@@ -1577,14 +1592,14 @@ end
 	this file reads.
 ]]
 uipallet = {
-	Main = Color3.fromRGB(27, 27, 27),
+	Main = Color3.fromRGB(19, 19, 21), -- Night Blade TEST v11: gleboki ciemny motyw
 	Text = Color3.fromRGB(226, 225, 220),
 	Font = Font.new('rbxasset://fonts/families/BuilderSans.json'),
 	FontMedium = Font.new('rbxasset://fonts/families/BuilderSans.json', Enum.FontWeight.Medium),
 	FontSemiBold = Font.new('rbxasset://fonts/families/BuilderSans.json', Enum.FontWeight.SemiBold),
 	FontBold = Font.new('rbxasset://fonts/families/BuilderSans.json', Enum.FontWeight.Bold),
 	IconFont = nil,
-	Tween = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	Tween = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- Night Blade TEST v11: plynniej
 }
 
 --[[ The menu's colours, sizes and motion. The colours are measured off Slinky's click GUI: text #DDDDDD,
@@ -1602,20 +1617,20 @@ page, FollowDrop a dropdown's height, and FollowCard, 10 ln 2 / 0.3, draws Roblo
 over 0.3 s for a card's height. SwitchTime is a switch's knob and track (Sine InOut), SlinkyInfo the
 notifications, and Backdrop the grey behind a modal at 0.75 opacity. ]]
 local theme = {
-	Bar = Color3.fromRGB(20, 20, 20),
-	Card = Color3.fromRGB(20, 20, 20),
-	CardHover = Color3.fromRGB(20, 20, 20),
-	Raised = Color3.fromRGB(41, 41, 41),
-	Pill = Color3.fromRGB(64, 64, 64),
-	PillHover = Color3.fromRGB(80, 80, 80),
-	Badge = Color3.fromRGB(40, 40, 40),
-	HoldOn = Color3.fromRGB(50, 50, 50),
-	Outline = Color3.fromRGB(64, 64, 64),
-	Track = Color3.fromRGB(64, 64, 64),
-	TrackOff = Color3.fromRGB(64, 64, 64),
-	TrackOffHover = Color3.fromRGB(80, 80, 80),
-	Knob = Color3.fromRGB(20, 20, 20),
-	KnobOff = Color3.fromRGB(20, 20, 20),
+	Bar = Color3.fromRGB(15, 15, 17), -- Night Blade TEST v12: jasniej niz v11
+	Card = Color3.fromRGB(18, 18, 20),
+	CardHover = Color3.fromRGB(22, 22, 24),
+	Raised = Color3.fromRGB(34, 34, 37),
+	Pill = Color3.fromRGB(48, 48, 52),
+	PillHover = Color3.fromRGB(62, 62, 66),
+	Badge = Color3.fromRGB(32, 32, 35),
+	HoldOn = Color3.fromRGB(38, 38, 41),
+	Outline = Color3.fromRGB(52, 52, 56),
+	Track = Color3.fromRGB(52, 52, 56),
+	TrackOff = Color3.fromRGB(52, 52, 56),
+	TrackOffHover = Color3.fromRGB(64, 64, 68),
+	Knob = Color3.fromRGB(15, 15, 17),
+	KnobOff = Color3.fromRGB(15, 15, 17),
 	Text = Color3.fromRGB(221, 221, 221),
 	Label = Color3.fromRGB(221, 221, 221),
 	SubText = Color3.fromRGB(153, 153, 153),
@@ -1633,20 +1648,20 @@ local theme = {
 	Inset = 12,
 	TextScale = 1.196,
 	OverlayEm = 20,
-	HoverTween = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	HoverTween = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	RedHover = Color3.fromRGB(238, 87, 88),
 	TrashOff = Color3.fromRGB(119, 45, 46),
 	Trash = Color3.fromRGB(218, 72, 72),
 	NotifyText = Color3.fromRGB(223, 223, 223),
 	NotifyGreen = Color3.fromRGB(141, 237, 51),
-	Backdrop = Color3.fromRGB(48, 48, 48),
-	FollowFast = 21.9,
-	FollowCard = 23.1,
-	FollowDrop = 10.75,
-	SwitchTime = 0.10,
-	TipInfo = TweenInfo.new(0.10, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-	ModalInfo = TweenInfo.new(0.30, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	SlinkyInfo = TweenInfo.new(0.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	Backdrop = Color3.fromRGB(36, 36, 39),
+	FollowFast = 24.0, -- Night Blade TEST v13: czystsze wskakiwanie przy otwarciu
+	FollowCard = 26.0,
+	FollowDrop = 12.0,
+	SwitchTime = 0.12,
+	TipInfo = TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+	ModalInfo = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	SlinkyInfo = TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 }
 
 -- The accent, from the GUI theme slider (orange by default).
@@ -2301,7 +2316,7 @@ function ui.new(className, props, parent)
 	-- Night Blade: jednakowy lekki transparency na wszystkich kryjących tłach menu
 	-- (karty, główny pasek/pill zakładek, switche, suwaki...) — zawsze +0.15 od bazy.
 	if obj:IsA('GuiObject') and obj.BackgroundTransparency < 1 then
-		obj.BackgroundTransparency = math.min(0.9, obj.BackgroundTransparency + 0.15)
+		obj.BackgroundTransparency = math.min(0.9, obj.BackgroundTransparency + 0.25) -- Night Blade TEST v12: wiecej transparency
 	end
 	if parent then obj.Parent = parent end
 	return obj
@@ -5021,7 +5036,7 @@ function slinky:notify(title, text, duration, type)
 		local promptLabel = ui.text(topBar, {Text = '>_', Size = 12, Weight = 'Medium', Color = Color3.fromRGB(165, 165, 172), Props = {AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Size = UDim2.fromOffset(0, 24), TextTransparency = 1}})
 		promptLabel.TextYAlignment = Enum.TextYAlignment.Center
 
-		local tagLabel = ui.text(topBar, {Text = tagText, Size = 12, Weight = 'Medium', Color = (type == 'alert' or type == 'warning' or type == 'success') and accent or Color3.fromRGB(190, 190, 198), AlignX = Enum.TextXAlignment.Center, Props = {
+		local tagLabel = ui.text(topBar, {Text = tagText, Size = 12, Weight = 'Medium', Color = Color3.fromRGB(163, 230, 53), AlignX = Enum.TextXAlignment.Center, Props = { -- Night Blade TEST v12: napis Night Blade limonkowy uniwersalnie
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = Color3.fromRGB(29, 29, 32), -- Night Blade: tlo topbaru loadera
 			BackgroundTransparency = 1,
@@ -5033,8 +5048,8 @@ function slinky:notify(title, text, duration, type)
 		ui.corner(tagLabel, 2) -- Night Blade: kwadratowy tag jak loader
 		ui.padding(tagLabel, 4, 4, 0, 0)
 		if not (type == 'alert' or type == 'warning' or type == 'success') then
-			local stopFollow = slinky:followAccent(function(color) -- Night Blade: tag zostaje szary jak loader
-				tagLabel.TextColor3 = Color3.fromRGB(190, 190, 198)
+			local stopFollow = slinky:followAccent(function(color) -- Night Blade TEST v12: tag limonkowy jak napis Night Blade
+				tagLabel.TextColor3 = Color3.fromRGB(163, 230, 53) -- Night Blade TEST v12
 				tagLabel.BackgroundColor3 = Color3.fromRGB(29, 29, 32)
 			end)
 			notification.Destroying:Once(stopFollow)
@@ -12669,12 +12684,12 @@ local function sortCategoriesNow(self)
 		table.insert(sorting[module.category], module.name)
 	end
 
-	for _, sort in sorting do
+	for __catName, sort in sorting do -- Night Blade TEST v17: FPSUnlocker na gorze Utility
 		table.sort(sort)
 		for index, name in sort do
 			local module = self.modules[name]
 			if module then
-				module.index = index
+				module.index = (__catName == 'Utility' and name == 'FPSUnlocker') and 0 or index -- Night Blade TEST v17
 			end
 		end
 	end
@@ -15975,7 +15990,7 @@ components.gui = function(props, children, api)
 	takes it at once (showPages), and a sliding page carries it (TabMotion). ]]
 	function layout.shiftShown()
 		local top = layout.Top or 12
-		local placed = math.floor(top - (layout.Lift or 0) - (scroller and 0 or scroll.Y) + 0.5)
+		local placed = math.floor(top - (scroller and 0 or scroll.Y) + 0.5) -- Night Blade TEST v14: Lift niesie pagesFrame (nizej), strona tylko scroll
 		local y = -math.floor((math.floor(top + 0.5) - placed) / math.max(layout.Zoom or 1, 0.05) + 0.5)
 		layout.ShiftY = y
 		-- Night Blade: pasek zakladek ZOSTAJE w miejscu (podaza tylko za Lift przy otwarciu menu),
@@ -15984,6 +15999,10 @@ components.gui = function(props, children, api)
 		local barY = -math.floor((math.floor(top + 0.5) - placedBar) / math.max(layout.Zoom or 1, 0.05) + 0.5)
 		if bar.Position.Y.Offset ~= barY then
 			bar.Position = UDim2.fromOffset(0, barY)
+		end
+		local pagesY = 50 + barY -- Night Blade TEST v14: ramka stron jedzie razem z paskiem; krawedz przyciecia stale 8 px pod paskiem, bez widocznej linii przy otwieraniu
+		if pagesFrame.Position.Y.Offset ~= pagesY or pagesFrame.Position.Y.Scale ~= 0 then
+			pagesFrame.Position = UDim2.new(pagesFrame.Position.X.Scale, pagesFrame.Position.X.Offset, 0, pagesY)
 		end
 		for _, info in layout.Pages do
 			local page = info.Frame
@@ -22856,7 +22875,7 @@ do
 	local __renderSet = {}
 	for _, n in ipairs({'CustomHealthbar', 'CustomHotbar', 'NoNameTags', 'ItemDropESP', 'Atmosphere',
 		'TexturePack', 'CustomSky', 'MotionBlur', 'OldTheme', 'AuraEffect', 'Indicators', 'Tracers',
-		'Cape', 'Xray', 'Trail', 'Esp'}) do
+		'Cape', 'Xray', 'Trail', 'Esp', 'CustomChat', 'ShowFPS', 'ShowPing', 'Radar'}) do -- Night Blade TEST v28: Radar w Visual (Render)
 		__renderSet[n] = true
 	end
 
@@ -22911,38 +22930,53 @@ do
 
 	-- Worker toggle == Pistonware module.
 	function TabMT:CreateToggle(info)
-		local name = tostring(info.Name)
-		local mod
-		local entry = __entry(_lHWvUQwWGrZ, name, info.DefaultValue == true, function(v)
-			if mod and mod.enabled ~= nil and mod.enabled ~= v then
-				mod:flip(false, true)
-				__fire(info.Function)
-			end
-		end)
-		local win = (__renderSet[name] and AlSploitGui.categories.Render) or self.win
-		mod = win:module(name, {
-			label = name,
-			about = __clean(info.HoverText),
-			toggled = function()
-				if __busy or AlSploitGui.applying then return end
-				__busy = true
-				entry.Value = mod.enabled == true
-				__busy = false
-				__fire(info.Function)
-			end,
-		})
-		if entry.Value == true then
-			__busy = true
-			pcall(function() mod:flip(false, true) end)
-			__busy = false
-		end
-		if entry.Value == true then
-			__fire(info.Function)
-		end
-		return __wrapMod(mod, entry)
-	end
+        local name = tostring(info.Name)
+        local mod
+        local didFireFor = nil -- Night Blade: czy Function odpalila sie juz dla biezacej wartosci (ochrona przed podwojnym startem po zaladowaniu profilu)
+        local entry = __entry(_lHWvUQwWGrZ, name, info.DefaultValue == true, function(v)
+            if not mod or mod.enabled == nil then return end
+            if AlSploitGui.applying then
+                -- Night Blade: w trakcie ladowania profilu biblioteki stan modulu jest prawda; synchronizuj wpis configu z modulem zamiast wylaczac modul, kod odpali sie po zaladowaniu
+                if mod.enabled ~= v then entry.Value = mod.enabled == true end
+                return
+            end
+            if mod.enabled ~= v then
+                mod:flip(false, true)
+                didFireFor = v == true
+                __fire(info.Function)
+            elseif v == true and didFireFor ~= true then
+                didFireFor = true
+                __fire(info.Function)
+            end
+        end)
+        local win = (__renderSet[name] and AlSploitGui.categories.Render) or self.win
+        mod = win:module(name, {
+            label = name,
+            about = __clean(info.HoverText),
+            toggled = function()
+                if __busy then return end
+                __busy = true
+                entry.Value = mod.enabled == true
+                __busy = false
+                if not AlSploitGui.applying then
+                    didFireFor = entry.Value
+                    __fire(info.Function)
+                end -- Night Blade: podczas ladowania profilu tylko synchronizacja wpisu, bez odpalania kodu w trakcie apply
+            end,
+        })
+        if entry.Value == true then
+            __busy = true
+            pcall(function() mod:flip(false, true) end)
+            __busy = false
+        end
+        if entry.Value == true then
+            didFireFor = true
+            __fire(info.Function)
+        end
+        return __wrapMod(mod, entry)
+    end
 
-	function TabMT:CreateKeybind() return self end
+function TabMT:CreateKeybind() return self end
 	function TabMT:Destroy() end
 	function TabMT:Disconnect() end
 	function TabMT:Remove() end
@@ -23051,6 +23085,985 @@ do
 	function AlSploitUnload()
 		pcall(function() AlSploitGui:unload() end)
 	end
+
+
+-- Night Blade TEST: CustomChat (Visual/Render) -- ciemny czat w lewym dolnym rogu: przeciagany, zwijalny,
+-- z zakladkami kanalow gry (Global/Team/Whisper z TextChatService.TextChannels), limonkowe akcenty.
+local nbChatLime = Color3.fromRGB(163, 230, 53)
+local nbChatPlayers = game:GetService('Players')
+local nbChatInputSvc = game:GetService('UserInputService')
+local nbChatTweenSvc = game:GetService('TweenService')
+local nbChatStarterGui = game:GetService('StarterGui')
+local nbChatTcs = nil
+pcall(function() nbChatTcs = game:GetService('TextChatService') end)
+local nbChat = {built = false, enabled = false, pending = {}, seenIds = {}, seenCount = 0, flushing = false, gui = nil, frame = nil, tabsBar = nil, inputBox = nil, collapseBtn = nil, content = {}, tabs = {}, active = nil, collapsed = false, width = 430, fullH = 300, headH = 36}
+local function nbChatEsc(t)
+	return tostring(t or ''):gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;')
+end
+local function nbChatLabel(ch)
+	local n = ch.Name
+	local dn = ''
+	pcall(function() dn = tostring(ch.DisplayName or '') end)
+	if n == 'RBXGeneral' then
+		if dn ~= '' and dn ~= 'General' then return dn end
+		return 'Here' -- Night Blade TEST v20: RBXGeneral to "Here" w core UI (cross-server chat Robloxa)
+	end
+	if n == 'RBXTeam' then
+		if dn ~= '' and dn ~= 'Team' then return dn end
+		return 'Team'
+	end
+	if n:sub(1, 10) == 'RBXWhisper' then return 'Whisper' end
+	if n == 'RBXGlobal' or n == 'Global' or n:lower():find('global', 1, true) then return 'Global' end -- Night Blade TEST v20: kanal cross-server Robloxa
+	if dn ~= '' then return dn end
+	return n
+end
+local function nbChatDiscover()
+    local tabs = {}
+    local seenCh = {}
+    local function consider(ch)
+        if seenCh[ch] then return end
+        seenCh[ch] = true
+        if ch.Name == 'RBXSystem' then return end -- Night Blade TEST v19: systemowe bez zakladki (routing do Global w nbChatAdd)
+        if ch.Name:sub(1, 10) == 'RBXWhisper' then
+            for _, tt in ipairs(tabs) do if tt.label == 'Whisper' then return end end
+        end
+        table.insert(tabs, {channel = ch, label = nbChatLabel(ch)})
+    end
+    if nbChatTcs then
+        pcall(function()
+            local folder = nbChatTcs:FindFirstChild('TextChannels')
+            if folder then
+                for _, ch in ipairs(folder:GetChildren()) do
+                    if ch:IsA('TextChannel') then consider(ch) end
+                end
+            end
+        end)
+        -- Night Blade TEST v19: rowniez kanaly poza folderem TextChannels (BedWars: Here/Global/Clan moga byc bezposrednio pod TextChatService)
+        pcall(function()
+            for _, ch in ipairs(nbChatTcs:GetDescendants()) do
+                if ch:IsA('TextChannel') then consider(ch) end
+            end
+        end)
+    end
+    -- Night Blade TEST v19: RBXGeneral (domyslnie "General" -> u nas "Global") przy osobnym kanale "Global" gry to w BedWars "Here"
+    do
+        local hasGlobal = false
+        for _, t in ipairs(tabs) do if t.label == 'Global' and t.channel and t.channel.Name ~= 'RBXGeneral' then hasGlobal = true end end
+        if hasGlobal then
+            for _, t in ipairs(tabs) do
+                if t.label == 'Global' and t.channel and t.channel.Name == 'RBXGeneral' then t.label = 'Here' end
+            end
+        end
+    end
+    -- Night Blade TEST v19: kolejnosc zakladek Here, Global, potem jak w grze
+    do
+        local decorated = {}
+        for i, t in ipairs(tabs) do table.insert(decorated, {t = t, i = i}) end
+        table.sort(decorated, function(a, b)
+            local function prio(x) if x.t.label == 'Here' then return 1 end if x.t.label == 'Global' then return 2 end return 10 end
+            local pa, pb = prio(a), prio(b)
+            if pa ~= pb then return pa < pb end
+            return a.i < b.i
+        end)
+        tabs = {}
+        for _, d in ipairs(decorated) do table.insert(tabs, d.t) end
+    end
+    if #tabs == 0 then table.insert(tabs, {channel = nil, label = 'Here'}) end
+    return tabs
+end
+local function nbChatCorner(obj, r)
+	local c = Instance.new('UICorner')
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = obj
+	return c
+end
+local function nbChatScrollBottom(tab) -- Night Blade TEST v20: scroll na dol dopiero po layoutcie; bezposrednie CanvasPosition przycina sie do starej zawartosci i nowe wiadomosci sa pod widokiem (widac je dopiero po przelaczeniu zakladki)
+    if not tab or not tab.scroll then return end
+    task.spawn(function()
+        local rs = game:GetService('RunService')
+        rs.RenderStepped:Wait()
+        rs.RenderStepped:Wait()
+        if tab.scroll then
+            pcall(function() tab.scroll.CanvasPosition = Vector2.new(0, tab.scroll.AbsoluteContentSize.Y) end)
+        end
+    end)
+end
+local function nbChatSelect(tab)
+	if not tab then return end
+	do local pref = nil for _, t in ipairs(nbChat.tabs) do if t.label == 'Here' then pref = t break end end if pref then tab = pref end end -- Night Blade TEST v22: zawsze wspolny widok
+	nbChat.active = tab
+	for _, t in ipairs(nbChat.tabs) do
+		if t.button then
+			local on = (t == tab)
+			t.button.TextColor3 = on and nbChatLime or Color3.fromRGB(153, 153, 153)
+			t.button.BackgroundColor3 = Color3.fromRGB(34, 34, 37)
+			t.button.BackgroundTransparency = on and 0.25 or 1
+		end
+		if t.scroll then t.scroll.Visible = (t == tab) and not nbChat.collapsed end
+	end
+	-- Night Blade TEST v22: nie wymuszamy TargetTextChannel; wysylka czyta aktualny target core chatu
+    if not nbChat.collapsed then nbChatScrollBottom(tab) end -- Night Blade TEST v20: na dol po zmianie zakladki
+end
+local nbChatWireChannel = nil -- Night Blade TEST v16: forward (assignowana po nbChatAdd)
+local nbChatFlushPending = nil -- Night Blade TEST v19: forward (flush kolejki po zbudowaniu/odbudowie zakladek)
+local function nbChatMakeTab(t, idx)
+    local btn = Instance.new('TextButton')
+    btn.Name = 'Tab_' .. t.label
+    btn.AutoButtonColor = false
+    btn.BorderSizePixel = 0
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 13
+    btn.Text = t.label
+    btn.TextColor3 = Color3.fromRGB(153, 153, 153)
+    btn.BackgroundColor3 = Color3.fromRGB(34, 34, 37)
+    btn.BackgroundTransparency = 1
+    btn.AutomaticSize = Enum.AutomaticSize.X
+    btn.Size = UDim2.new(0, 0, 1, 0)
+    btn.LayoutOrder = idx
+    btn.Parent = nbChat.tabsBar
+    nbChatCorner(btn, 6)
+    local btnPad = Instance.new('UIPadding')
+    btnPad.PaddingLeft = UDim.new(0, 10)
+    btnPad.PaddingRight = UDim.new(0, 10)
+    btnPad.Parent = btn
+    t.button = btn
+    btn.MouseButton1Click:Connect(function() nbChatSelect(t) end)
+    local scroll = Instance.new('ScrollingFrame')
+    scroll.Name = 'Messages_' .. t.label
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.Position = UDim2.new(0, 0, 0, 37) -- Night Blade TEST v28: mniejszy odstep nad wiadomosciami
+    scroll.Size = UDim2.new(1, 0, 1, -81)
+    scroll.ScrollBarThickness = 0 -- Night Blade TEST v17: ukryty pasek przewijania czatu
+    scroll.ScrollBarImageColor3 = nbChatLime
+    scroll.ScrollBarImageTransparency = 0.4
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.Visible = false
+    scroll.ClipsDescendants = true
+    scroll.Parent = nbChat.frame
+    local list = Instance.new('UIListLayout')
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Padding = UDim.new(0, 4)
+    list.Parent = scroll
+    local pad = Instance.new('UIPadding')
+    pad.PaddingLeft = UDim.new(0, 8)
+    pad.PaddingRight = UDim.new(0, 8)
+    pad.PaddingTop = UDim.new(0, 3) -- Night Blade TEST v28: mniejszy gorny padding listy wiadomosci
+    pad.PaddingBottom = UDim.new(0, 6)
+    pad.Parent = scroll
+    t.scroll = scroll
+    t.count = t.count or 0
+end
+-- Night Blade TEST v19: odbudowa przyrostowa (diff) - istniejace zakladki/scrolle z historia zostaja, dokladane sa tylko nowe kanaly
+local function nbChatRebuildTabs()
+    if not nbChat.frame or not nbChat.tabsBar then return end
+    local discovered = nbChatDiscover()
+    local prevChannel = nbChat.active and nbChat.active.channel
+    local prevLabel = nbChat.active and nbChat.active.label
+    local target = nil
+    pcall(function() if nbChatTcs then target = nbChatTcs.ChatInputBarConfiguration.TargetTextChannel end end)
+    local newTabs = {}
+    local used = {}
+    for idx, d in ipairs(discovered) do
+        local match = nil
+        for _, t in ipairs(nbChat.tabs) do
+            if not used[t] and d.channel ~= nil and t.channel == d.channel then match = t break end
+        end
+        if not match then
+            for _, t in ipairs(nbChat.tabs) do
+                if not used[t] and t.label == d.label and (t.channel == nil or t.channel.Parent == nil or (d.channel and d.channel.Name:sub(1, 10) == 'RBXWhisper')) then match = t break end
+            end
+        end
+        if match then
+            used[match] = true
+            match.channel = d.channel
+            if match.label ~= d.label then
+                match.label = d.label
+                if match.button then match.button.Text = d.label match.button.Name = 'Tab_' .. d.label end
+                if match.scroll then match.scroll.Name = 'Messages_' .. d.label end
+            end
+            if match.button then match.button.LayoutOrder = idx end
+            table.insert(newTabs, match)
+        else
+            local t = {channel = d.channel, label = d.label, count = 0}
+            nbChatMakeTab(t, idx)
+            table.insert(newTabs, t)
+        end
+        if d.channel then nbChatWireChannel(d.channel) end -- Night Blade TEST v19: odbior per-kanal (zapas; glowny to service-level)
+    end
+    for _, t in ipairs(nbChat.tabs) do
+        if not used[t] then
+            local external = false
+            pcall(function() external = (t.channel ~= nil and t.channel.Parent ~= nil and nbChatTcs ~= nil and not t.channel:IsDescendantOf(nbChatTcs)) end)
+            if external then
+                table.insert(newTabs, t) -- Night Blade TEST v20: kanal spoza TextChatService (cross-server Global) zostaje z historia
+            else
+                if t.button then pcall(function() t.button:Destroy() end) end
+                if t.scroll then pcall(function() t.scroll:Destroy() end) end
+            end
+        end
+    end
+    do
+        local decorated = {}
+        for i, t in ipairs(newTabs) do table.insert(decorated, {t = t, i = i}) end
+        table.sort(decorated, function(a, b)
+            local function prio2(x) if x.t.label == 'Here' then return 1 end if x.t.label == 'Global' then return 2 end return 10 end
+            local pa, pb = prio2(a), prio2(b)
+            if pa ~= pb then return pa < pb end
+            return a.i < b.i
+        end)
+        newTabs = {}
+        for i, d in ipairs(decorated) do
+            table.insert(newTabs, d.t)
+            if d.t.button then d.t.button.LayoutOrder = i end
+        end
+    end -- Night Blade TEST v20: kolejnosc Here, Global, reszta (takze kanal Global tworzony na zywo)
+    nbChat.tabs = newTabs
+    if nbChatTcs then
+        local sysCh = nil
+        pcall(function() local f = nbChatTcs:FindFirstChild('TextChannels') if f then sysCh = f:FindFirstChild('RBXSystem') end end)
+        if sysCh then nbChatWireChannel(sysCh) end -- Night Blade TEST v19: odbior systemowych (bez wlasnej zakladki)
+    end
+    local chosen = nil
+    for _, t in ipairs(nbChat.tabs) do if prevChannel and t.channel == prevChannel then chosen = t break end end
+    if not chosen and prevLabel then
+        for _, t in ipairs(nbChat.tabs) do if t.label == prevLabel then chosen = t break end end
+    end
+    if not chosen and target then
+        for _, t in ipairs(nbChat.tabs) do if t.channel == target then chosen = t break end end
+    end
+    nbChatSelect(chosen or nbChat.tabs[1])
+    if nbChatFlushPending then nbChatFlushPending() end -- Night Blade TEST v19: wiadomosci z kolejki trafiaja do wlasciwych zakladek
+end
+local function nbChatAdd(channel, message)
+    -- Night Blade TEST v19: service-level odbiera WSZYSTKIE kanaly; deduplikacja po MessageId (echo Sending + Success to ta sama wiadomosc)
+    if not message then return end
+    do
+        local st = nil
+        pcall(function() st = message.Status end)
+        if st == Enum.TextChatMessageStatus.Sending then return end
+        local mid = nil
+        pcall(function() mid = message.MessageId end)
+        if type(mid) == 'string' and mid ~= '' and nbChat.seenIds and nbChat.seenIds[mid] then return end
+        if not channel then pcall(function() channel = message.TextChannel end) end
+    end
+	local tab = nil
+	for _, t in ipairs(nbChat.tabs) do if t.label == 'Here' then tab = t break end end -- Night Blade TEST v22: jeden wspolny strumien wiadomosci (bez zakladek)
+	tab = tab or nbChat.tabs[1]
+	if not tab and channel and channel.Name == 'RBXSystem' then
+		for _, t in ipairs(nbChat.tabs) do if t.channel and t.channel.Name == 'RBXGeneral' then tab = t break end end -- Night Blade TEST v20: systemowe -> RBXGeneral (Here w core UI), nie cross-server Global
+		if not tab then for _, t in ipairs(nbChat.tabs) do if t.label == 'Global' then tab = t break end end end
+		if not tab then tab = nbChat.active end
+	end
+	if not tab and channel and channel.Name:sub(1, 10) == 'RBXWhisper' then
+		for _, t in ipairs(nbChat.tabs) do if t.label == 'Whisper' then tab = t break end end -- Night Blade TEST v17
+	end
+	    if not tab and channel then
+        local lab = nil
+        pcall(function() lab = nbChatLabel(channel) end)
+        if lab == 'Global' and channel.Name == 'RBXGeneral' then
+            for _, t in ipairs(nbChat.tabs) do if t.label == 'Here' then tab = t break end end -- Night Blade TEST v19: RBXGeneral nazwy Here przy osobnym Global gry
+        end
+        if not tab and lab then
+            for _, t in ipairs(nbChat.tabs) do if t.label == lab then tab = t break end end
+        end
+    end
+    if not tab and #nbChat.tabs == 0 and channel and channel.Parent ~= nil and nbChat.frame then
+        -- Night Blade TEST v21: nieznany kanal (np. cross-server Global Robloxa, trzymany poza TextChatService) -> zakladka tworzona na zywo z tej wiadomosci (diagnostyka DEBUG usunieta po screenie usera)
+        local newTab = {channel = channel, label = nbChatLabel(channel), count = 0}
+        nbChatMakeTab(newTab, #nbChat.tabs + 1)
+        table.insert(nbChat.tabs, newTab)
+        tab = newTab
+        nbChatWireChannel(channel)
+    end
+    if not tab then
+        if channel and channel.Parent ~= nil and nbChat.frame and not nbChat.flushing then task.spawn(nbChatRebuildTabs) end -- Night Blade TEST v19: nie gubimy wiadomosci - kolejka do odbudowy zakladek
+        if nbChat.pending and #nbChat.pending < 200 then table.insert(nbChat.pending, {channel = channel, message = message}) end
+        return
+    end
+	local who = 'Server'
+	do
+		local src = nil
+		pcall(function() src = message.TextSource end)
+		local plr = nil
+		if src then
+			if src:IsA('Player') then
+				plr = src
+			else
+				pcall(function() plr = nbChatPlayers:GetPlayerByUserId(src.UserId) end)
+			end
+		end
+		if plr then who = plr.DisplayName ~= '' and plr.DisplayName or plr.Name end -- Night Blade TEST v17: prawdziwa nazwa gracza zamiast Server
+	end
+    -- Night Blade TEST v19: oznaczamy dopiero gdy wiadomosc ma zakladke (kolejka moze ja ponowic po odbudowie)
+    do
+        local mid = nil
+        pcall(function() mid = message.MessageId end)
+        if type(mid) == 'string' and mid ~= '' and nbChat.seenIds then
+            nbChat.seenIds[mid] = true
+            nbChat.seenCount = (nbChat.seenCount or 0) + 1
+            if nbChat.seenCount > 4000 then nbChat.seenIds = {} nbChat.seenCount = 1 nbChat.seenIds[mid] = true end
+        end
+    end
+    if who == 'Server' then
+        local px = nil
+        pcall(function() px = message.PrefixText end)
+        if type(px) == 'string' then
+            px = px:gsub('<[^>]+>', ''):match('^%s*(.-)%s*$') or ''
+            if px ~= '' then who = px end -- Night Blade TEST v19: PrefixText nadawcy (fallback nazwy gracza)
+        end
+    end
+	local lbl = Instance.new('TextLabel')
+	lbl.RichText = true
+	lbl.TextWrapped = true
+	lbl.AutomaticSize = Enum.AutomaticSize.Y
+	lbl.Size = UDim2.new(1, -4, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.BorderSizePixel = 0
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 14
+	lbl.TextColor3 = Color3.fromRGB(221, 221, 221)
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.LayoutOrder = (tab.count or 0) + 1
+	local rawText = tostring(message.Text or '')
+	local plainText = rawText:gsub('<[^>]+>', '')
+	local atName, atBody = plainText:match('^%s*@([%w_]+)%s*:%s*(.-)%s*$')
+	if atName then who = '@' .. atName end -- Night Blade TEST v18: BedWars formatuje graczy jako "@nick : tekst", TextSource bywa Server
+	local bodyText = nbChatEsc(rawText)
+	if atName then
+		bodyText = nbChatEsc(atBody)
+	elseif rawText:find('<font', 1, true) or rawText:find('<b>', 1, true) or rawText:find('</', 1, true) then
+		bodyText = rawText -- Night Blade TEST v17: RichText systemowych wiadomosci gry renderujemy jak gra wyslala
+	end
+	local prefix = ''
+	if who ~= 'Server' then prefix = '<font color="#a3e635">' .. nbChatEsc(who) .. '</font>  ' end -- Night Blade TEST v18: systemowe bez "Server"
+	lbl.Text = prefix .. bodyText
+	lbl.Parent = tab.scroll
+	tab.count = (tab.count or 0) + 1
+	if tab.count > 120 then
+		for _, c in ipairs(tab.scroll:GetChildren()) do
+			if c:IsA('TextLabel') then c:Destroy() break end
+		end
+	end
+	if nbChat.active == tab and not nbChat.collapsed then
+		nbChatScrollBottom(tab) -- Night Blade TEST v20: po 2 klatkach, gdy AbsoluteContentSize juz obejmuje nowy label
+	end
+end
+local function nbChatSend()
+	if not nbChat.inputBox then return end
+	local txt = nbChat.inputBox.Text:match('^%s*(.-)%s*$') or ''
+	txt = txt:gsub('^[Tt][Ee][Xx][Tt][Bb][Oo][Xx]', '') -- Night Blade TEST v16: odcinamy prefiks doklejany przy wysylce
+	txt = txt:match('^%s*(.-)%s*$') or txt
+	if txt == '' then return end
+	nbChat.inputBox.Text = ''
+	local ch = nil
+	pcall(function() if nbChatTcs then ch = nbChatTcs.ChatInputBarConfiguration.TargetTextChannel end end) -- Night Blade TEST v22: aktualny kanal core chatu
+	if not ch and nbChat.active then ch = nbChat.active.channel end
+	if not ch and nbChatTcs then pcall(function() local f = nbChatTcs:FindFirstChild('TextChannels') if f then ch = f:FindFirstChild('RBXGeneral') end end) end
+	if ch then pcall(function() ch:SendAsync(txt) end) end
+end
+local function nbChatPosWrite(path, data) -- Night Blade TEST v29: zapis pozycji GUI do folderu configu (przywrocono helpery przypadkowo usuniete w v28 przy zwijaniu)
+    pcall(function()
+        if type(writefile) ~= 'function' then return end
+        if type(makefolder) == 'function' and type(isfolder) == 'function' and not isfolder('Night Blade Config') then makefolder('Night Blade Config') end
+        writefile(path, data)
+    end)
+end
+local function nbChatPosRead(path) -- Night Blade TEST v29: odczyt pozycji GUI z configu
+    local data = nil
+    pcall(function()
+        if type(readfile) ~= 'function' then return end
+        if type(isfile) == 'function' and not isfile(path) then return end
+        data = readfile(path)
+    end)
+    return data
+end
+local function nbChatFmtPos(p)
+    return tostring(p.X.Scale) .. ',' .. tostring(p.X.Offset) .. ',' .. tostring(p.Y.Scale) .. ',' .. tostring(p.Y.Offset)
+end
+local function nbChatParsePos(data)
+    if type(data) ~= 'string' then return nil end
+    local nums = {}
+    for part in data:gmatch('[^,]+') do
+        local n = tonumber(part)
+        if n == nil then return nil end
+        table.insert(nums, n)
+    end
+    if #nums ~= 4 then return nil end
+    for _, n in ipairs(nums) do if n ~= n or n == math.huge or n == -math.huge then return nil end end -- Night Blade TEST v29: tylko skonczone liczby
+    if nums[1] ~= 0 and nums[1] ~= 1 then return nil end -- Night Blade TEST v29: tylko skale 0/1 (nasze GUI)
+    if nums[3] ~= 0 and nums[3] ~= 1 then return nil end
+    do -- Night Blade TEST v29: odrzuc pozycje daleko poza ekranem (np. uszkodzony plik)
+        local vp = nil
+        pcall(function() local cam = workspace.CurrentCamera if cam then vp = cam.ViewportSize end end)
+        if vp and vp.X > 0 and vp.Y > 0 then
+            local px = nums[1] * vp.X + nums[2]
+            local py = nums[3] * vp.Y + nums[4]
+            if px < -450 or px > vp.X + 450 or py < -450 or py > vp.Y + 450 then return nil end
+        end
+    end
+    return UDim2.new(nums[1], nums[2], nums[3], nums[4])
+end
+local function nbChatSaveChatPos() -- Night Blade TEST v29: zapis pozycji czatu (helper przywrocony)
+    if nbChat.frame then nbChatPosWrite('Night Blade Config/customchat-pos.txt', nbChatFmtPos(nbChat.frame.Position)) end
+end
+local function nbChatMenuOpen() -- Night Blade TEST v17: przeciaganie (czat i piguly statystyk) tylko przy otwartym menu
+	local open = false
+	pcall(function()
+		local g = AlSploitGui.gui and AlSploitGui.gui:FindFirstChild('ClickGui', true) -- Night Blade TEST v18: ClickGui siedzi pod ScaledGui
+		open = (g ~= nil and g.Visible == true)
+	end)
+	return open
+end
+local function nbChatMakeDraggable(...)
+	local dragging = false
+	local dragStart = nil
+	local startPos = nil
+	for _, handle in ipairs({...}) do handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if not nbChatMenuOpen() then return end -- Night Blade TEST v17: drag tylko przy otwartym menu
+			dragging = true
+			dragStart = input.Position
+			startPos = nbChat.frame.Position
+		end
+	end) end
+	nbChatInputSvc.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local d = input.Position - dragStart
+			nbChat.frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	nbChatInputSvc.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if dragging then nbChatSaveChatPos() end dragging = false -- Night Blade TEST v23: zapis pozycji po przeciagnieciu
+		end
+	end)
+end
+nbChatWiredCheck = nil
+local nbChatWiredSet = setmetatable({}, {__mode = 'k'})
+nbChatWireChannel = function(ch)
+	if not ch or nbChatWiredSet[ch] then return end
+	nbChatWiredSet[ch] = true
+	pcall(function()
+		ch.MessageReceived:Connect(function(message)
+			nbChatAdd(ch, message)
+		end)
+	end)
+end
+nbChatFlushPending = function() -- Night Blade TEST v19: opróżnianie kolejki wiadomosci po zbudowaniu/odbudowie zakladek
+    if nbChat.flushing or not nbChat.pending or #nbChat.pending == 0 then return end
+    nbChat.flushing = true
+    local q = nbChat.pending
+    nbChat.pending = {}
+    for _, item in ipairs(q) do
+        nbChatAdd(item.channel, item.message)
+    end
+    nbChat.flushing = false
+end
+-- Night Blade TEST v19: jeden service-level odbior na WSZYSTKIE kanaly (też te spoza folderu i tworzone pozniej); podpiety od startu modulu, wiec lapie tez wiadomosci sprzed wlaczenia czatu
+if nbChatTcs and not nbChat.serviceWired then
+    nbChat.serviceWired = true
+    pcall(function()
+        nbChatTcs.MessageReceived:Connect(function(message)
+            nbChatAdd(nil, message)
+        end)
+    end)
+end
+local function nbChatBuild()
+	if nbChat.built then return end
+	nbChat.built = true
+	local parentObj = nil
+	pcall(function() if gethui then parentObj = gethui() end end)
+	if not parentObj then parentObj = nbChatPlayers.LocalPlayer:WaitForChild('PlayerGui') end
+	local gui = Instance.new('ScreenGui')
+	gui.Name = 'NightBladeCustomChat'
+	gui.ResetOnSpawn = false
+    gui.DisplayOrder = 10000000 -- Night Blade TEST v19: NAD menu (9999999) - inaczej modal/blur menu zaslaniaja czat i blokuja drag
+    pcall(function() gui.OnTopOfCoreBlur = true end) -- Night Blade TEST v19: jak menu - nad core blur
+	gui.Enabled = false
+	gui.Parent = parentObj
+	nbChat.gui = gui
+	local frame = Instance.new('Frame')
+	frame.Name = 'Chat'
+	frame.BorderSizePixel = 0
+	frame.BackgroundColor3 = Color3.fromRGB(18, 18, 20)
+	frame.BackgroundTransparency = 0.15 -- Night Blade TEST v18: ciemniej i czytelniej
+	frame.ClipsDescendants = true
+	frame.Size = UDim2.fromOffset(nbChat.width, nbChat.fullH)
+	frame.Position = UDim2.new(0, 16, 1, -nbChat.fullH - 16)
+	frame.Parent = gui
+	nbChat.frame = frame
+	do local p = nbChatParsePos(nbChatPosRead('Night Blade Config/customchat-pos.txt')) if p then frame.Position = p end end -- Night Blade TEST v23: pamietana pozycja czatu
+	nbChatCorner(frame, 12)
+	local stroke = Instance.new('UIStroke')
+	stroke.Color = Color3.fromRGB(52, 52, 56)
+	stroke.Thickness = 1
+	stroke.Transparency = 0.35
+	stroke.Parent = frame
+	local header = Instance.new('Frame')
+	header.Name = 'Header'
+	header.Active = true
+	header.BorderSizePixel = 0
+	header.BackgroundColor3 = Color3.fromRGB(34, 34, 37)
+	header.BackgroundTransparency = 1 -- Night Blade TEST v16: pasek przezroczysty, prawdziwe zaokraglenie ramki
+	header.Size = UDim2.new(1, 0, 0, nbChat.headH)
+	header.Parent = frame
+	local tabsBar = Instance.new('Frame')
+	tabsBar.Name = 'Tabs'
+	tabsBar.BackgroundTransparency = 1
+	tabsBar.BorderSizePixel = 0
+	tabsBar.Position = UDim2.new(0, 6, 0, 3)
+	tabsBar.Size = UDim2.new(1, -48, 0, 30)
+	tabsBar.Parent = header
+	local tabsList = Instance.new('UIListLayout')
+	tabsList.FillDirection = Enum.FillDirection.Horizontal
+	tabsList.Padding = UDim.new(0, 4)
+	tabsList.SortOrder = Enum.SortOrder.LayoutOrder
+	tabsList.Parent = tabsBar
+	nbChat.tabsBar = tabsBar -- Night Blade TEST v16: zakladki jak w Robloxie (gorny pasek, tekstowe)
+	tabsBar.Visible = false -- Night Blade TEST v22: bez przyciskow zakladek (jeden wspolny czat)
+	local inputBox = Instance.new('TextBox')
+	inputBox.Name = 'Input'
+	inputBox.BorderSizePixel = 0
+	inputBox.BackgroundColor3 = Color3.fromRGB(26, 26, 29)
+	inputBox.BackgroundTransparency = 0.25
+	inputBox.Font = Enum.Font.Gotham
+	inputBox.TextSize = 14
+	inputBox.TextColor3 = Color3.fromRGB(221, 221, 221)
+	inputBox.PlaceholderColor3 = Color3.fromRGB(102, 102, 102)
+	inputBox.PlaceholderText = 'Message...'
+	inputBox.Text = '' -- Night Blade TEST v17: start czysty (placeholder Message...)
+	inputBox.ClearTextOnFocus = false
+	inputBox.TextXAlignment = Enum.TextXAlignment.Left
+	inputBox.Position = UDim2.new(0, 8, 1, -44)
+	inputBox.Size = UDim2.new(1, -76, 0, 36)
+	inputBox.Parent = frame
+	nbChatCorner(inputBox, 8)
+	local inPad = Instance.new('UIPadding')
+	inPad.PaddingLeft = UDim.new(0, 10)
+	inPad.Parent = inputBox
+	nbChat.inputBox = inputBox
+	local sendBtn = Instance.new('TextButton')
+	sendBtn.Name = 'Send'
+	sendBtn.AutoButtonColor = false
+	sendBtn.BorderSizePixel = 0
+	sendBtn.BackgroundColor3 = Color3.fromRGB(34, 34, 37)
+	sendBtn.BackgroundTransparency = 0.25
+	sendBtn.Font = Enum.Font.GothamSemibold
+	sendBtn.TextSize = 14
+	sendBtn.TextColor3 = nbChatLime
+	sendBtn.Text = 'Send'
+	sendBtn.Position = UDim2.new(1, -60, 1, -44)
+	sendBtn.Size = UDim2.fromOffset(52, 36)
+	sendBtn.Parent = frame
+	nbChatCorner(sendBtn, 8)
+	sendBtn.MouseButton1Click:Connect(function() nbChatSend() end)
+	inputBox.FocusLost:Connect(function(enter)
+		if enter then nbChatSend() end
+	end)
+	inputBox.Focused:Connect(function()
+		local t = inputBox.Text:gsub('^[Tt][Ee][Xx][Tt][Bb][Oo][Xx]', '') -- Night Blade TEST v17: bez prefiksu textbox od razu po kliknieciu
+		if t ~= inputBox.Text then inputBox.Text = t end
+	end)
+	nbChat.content = {inputBox, sendBtn} -- Night Blade TEST v16: zakladki w pasku zostaja przy zwijaniu
+	nbChatMakeDraggable(header, tabsBar)
+    -- Night Blade TEST v20: skrot "/" fokusuje nasz input czatu (jak core chat), gdy zaden inny textbox nie jest aktywny
+    if not nbChat.slashWired then
+        nbChat.slashWired = true
+        nbChatInputSvc.InputBegan:Connect(function(input)
+            if not nbChat.enabled or not nbChat.inputBox then return end
+            if input.KeyCode ~= Enum.KeyCode.Slash and input.KeyCode ~= Enum.KeyCode.Divide then return end
+            local focused = nil
+            pcall(function() focused = nbChatInputSvc:GetFocusedTextBox() end)
+            if focused ~= nil then return end
+            pcall(function() nbChat.inputBox:CaptureFocus() end)
+        end)
+    end
+	nbChatRebuildTabs()
+    if nbChatTcs then
+        -- Night Blade TEST v19: folder + wszystkie kanaly pod usluga + skan co 2s (Here/Global/Clan poza folderem moga pojawic sie dopiero w meczu)
+        pcall(function()
+            local folder = nbChatTcs:FindFirstChild('TextChannels')
+            if folder then
+                folder.ChildAdded:Connect(function(child)
+                    if nbChat.enabled and child:IsA('TextChannel') then task.spawn(nbChatRebuildTabs) end
+                end)
+            end
+        end)
+        pcall(function()
+            nbChatTcs.DescendantAdded:Connect(function(desc)
+                if desc:IsA('TextChannel') and not nbChat.rescanQueued then
+                    nbChat.rescanQueued = true
+                    task.delay(0.3, function()
+                        nbChat.rescanQueued = false
+                        if nbChat.frame then pcall(nbChatRebuildTabs) end
+                    end)
+                end
+            end)
+        end)
+        if not nbChat.scanStarted then
+            nbChat.scanStarted = true
+            task.spawn(function()
+                while true do
+                    task.wait(2)
+                    if nbChat.frame then
+                        local stale = false
+                        pcall(function()
+                            local disc = nbChatDiscover()
+                            local inTabs = {}
+                            for _, t in ipairs(nbChat.tabs) do if t.channel then inTabs[t.channel] = t end end
+                            local svcCount = 0
+                            for _, t in ipairs(nbChat.tabs) do if t.channel == nil or (nbChatTcs and t.channel:IsDescendantOf(nbChatTcs)) then svcCount += 1 end end
+                            if #disc ~= svcCount then stale = true end -- Night Blade TEST v20: zewnetrzne zakladki (Global) nie licza sie do skanu TCS
+                            if not stale then
+                                for _, d in ipairs(disc) do
+                                    local tt = d.channel and inTabs[d.channel] or nil
+                                    if d.channel and not tt then stale = true break end
+                                    if tt and tt.label ~= d.label then stale = true break end
+                                end
+                            end
+                            if not stale then
+                                for _, t in ipairs(nbChat.tabs) do
+                                    if t.channel and t.channel.Parent == nil then stale = true break end
+                                end
+                            end
+                        end)
+                        if stale then pcall(nbChatRebuildTabs) end
+                    end
+                end
+            end)
+        end
+    end
+end
+local function nbChatApply()
+	local on = false
+	pcall(function() on = _lHWvUQwWGrZ.CustomChat.Value == true end)
+	nbChat.enabled = on
+	if on then
+		nbChatBuild()
+		if nbChat.gui then nbChat.gui.Enabled = true end
+		nbChatRebuildTabs()
+		pcall(function() nbChatStarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false) end)
+	else
+		if nbChat.gui then nbChat.gui.Enabled = false end
+		pcall(function() nbChatStarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true) end)
+	end
+end
+_fvdaisBQuF:CreateTab('Other'):CreateToggle({
+	Name = 'CustomChat',
+	DefaultValue = false,
+	HoverText = 'Dark custom chat: bottom-left, draggable and collapsible, single feed: all channels in one chat (no tabs), colors and usernames like the game chat.',
+	Function = function()
+		local ok, err = pcall(nbChatApply)
+		if not ok then pcall(function() AlSploitGui:notify('Night Blade', 'CustomChat error: ' .. tostring(err), 20) end) end -- Night Blade TEST v29: pokaz blad zamiast ciszy
+	end,
+})
+-- Night Blade TEST v17: ShowFPS / ShowPing (Visual) -- ciemne piguły z cienka limonkowa ramka i bialym tekstem,
+-- przeciagalne tylko przy otwartym menu (jak czat). FPS Unlocker (Utility) zdejmuje cap FPS.
+local nbStats = {built = false, gui = nil, fpsPill = nil, fpsLabel = nil, pingPill = nil, pingLabel = nil, frames = 0, lastT = 0, fps = 0}
+local function nbChatSaveStatsPos() -- Night Blade TEST v23: pozycje piguł FPS/Ping do configu po przeciagnieciu
+    if nbStats.fpsPill and nbStats.pingPill then
+        nbChatPosWrite('Night Blade Config/stats-pos.txt', nbChatFmtPos(nbStats.fpsPill.Position) .. '\n' .. nbChatFmtPos(nbStats.pingPill.Position))
+    end
+end
+
+local function nbStatsParent()
+	local p = nil
+	pcall(function() if gethui then p = gethui() end end)
+	if not p then p = nbChatPlayers.LocalPlayer:WaitForChild('PlayerGui') end
+	return p
+end
+local function nbStatsMakePill(name, text, anchor, pos)
+	local pill = Instance.new('Frame')
+	pill.Name = name
+	pill.BorderSizePixel = 0
+	pill.BackgroundColor3 = Color3.fromRGB(18, 18, 20)
+	pill.BackgroundTransparency = 0.25
+	pill.AnchorPoint = anchor
+	pill.Position = pos
+	pill.Size = UDim2.fromOffset(118, 34)
+	pill.Active = true
+	pill.Parent = nbStats.gui
+	local corner = Instance.new('UICorner')
+	corner.CornerRadius = UDim.new(0, 17)
+	corner.Parent = pill
+	local stroke = Instance.new('UIStroke')
+	stroke.Color = nbChatLime
+	stroke.Thickness = 1
+	stroke.Transparency = 0.15
+	stroke.Parent = pill
+	local lbl = Instance.new('TextLabel')
+	lbl.Name = 'Text'
+	lbl.BackgroundTransparency = 1
+	lbl.BorderSizePixel = 0
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 14
+	lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	lbl.TextXAlignment = Enum.TextXAlignment.Center
+	lbl.TextYAlignment = Enum.TextYAlignment.Center
+	lbl.Text = text
+	lbl.Size = UDim2.new(1, 0, 1, 0)
+	lbl.Parent = pill
+	local dragging = false
+	local dragStart = nil
+	local startPos = nil
+	pill.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if not nbChatMenuOpen() then return end
+			dragging = true
+			dragStart = input.Position
+			startPos = pill.Position
+		end
+	end)
+	nbChatInputSvc.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local d = input.Position - dragStart
+			pill.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	nbChatInputSvc.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if dragging then nbChatSaveStatsPos() end dragging = false -- Night Blade TEST v23: zapis pozycji pigul po przeciagnieciu
+		end
+	end)
+	return pill, lbl
+end
+local function nbStatsBuild()
+	if nbStats.built then return end
+	nbStats.built = true
+	local gui = Instance.new('ScreenGui')
+	gui.Name = 'NightBladeStats'
+	gui.ResetOnSpawn = false
+    gui.DisplayOrder = 10000001 -- Night Blade TEST v19: NAD menu (9999999)
+    pcall(function() gui.OnTopOfCoreBlur = true end) -- Night Blade TEST v19: jak menu - nad core blur
+	gui.Enabled = false
+	gui.Parent = nbStatsParent()
+	nbStats.gui = gui
+	nbStats.fpsPill, nbStats.fpsLabel = nbStatsMakePill('FPS', 'FPS: 0', Vector2.new(1, 0), UDim2.new(1, -16, 0, 16))
+	nbStats.pingPill, nbStats.pingLabel = nbStatsMakePill('Ping', 'PING: 0 ms', Vector2.new(1, 0), UDim2.new(1, -16, 0, 58))
+    do -- Night Blade TEST v23: pamietane pozycje piguł FPS/Ping
+        local data = nbChatPosRead('Night Blade Config/stats-pos.txt')
+        if data then
+            local l1, l2 = data:match('([^\n]+)\n([^\n]+)')
+            local pf = l1 and nbChatParsePos(l1) or nil
+            local pp = l2 and nbChatParsePos(l2) or nil
+            if pf and nbStats.fpsPill then nbStats.fpsPill.Position = pf end
+            if pp and nbStats.pingPill then nbStats.pingPill.Position = pp end
+        end
+    end
+	local rs = game:GetService('RunService')
+	nbStats.lastT = os.clock()
+	rs.RenderStepped:Connect(function() nbStats.frames += 1 end)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			pcall(function() -- Night Blade TEST v29: blad w srodku nie zabija petli FPS/Ping
+			local now = os.clock()
+			local dt = now - (nbStats.lastT or now)
+			if dt > 0 then nbStats.fps = math.floor(nbStats.frames / dt + 0.5) end
+			nbStats.frames = 0
+			nbStats.lastT = now
+			if nbStats.fpsLabel then nbStats.fpsLabel.Text = 'FPS: ' .. tostring(nbStats.fps) end
+			if nbStats.pingLabel then
+				local ms = 0
+				pcall(function()
+					local p = nbChatPlayers.LocalPlayer:GetNetworkPing()
+					if type(p) == 'table' then p = p[1] end
+					ms = math.floor((tonumber(p) or 0) * 1000 + 0.5)
+				end)
+				nbStats.pingLabel.Text = 'PING: ' .. tostring(ms) .. ' ms'
+			end
+			end) -- Night Blade TEST v29
+		end
+	end)
+end
+local function nbStatsApply()
+	local showFps = false
+	local showPing = false
+	pcall(function() showFps = _lHWvUQwWGrZ.ShowFPS.Value == true end)
+	pcall(function() showPing = _lHWvUQwWGrZ.ShowPing.Value == true end)
+	if showFps or showPing then nbStatsBuild() end
+	if nbStats.gui then nbStats.gui.Enabled = (showFps or showPing) end
+	if nbStats.fpsLabel then nbStats.fpsLabel.Text = 'FPS: ' .. tostring(nbStats.fps or 0) end -- Night Blade TEST v29: natychmiastowy napis po wlaczeniu
+	if nbStats.fpsPill then nbStats.fpsPill.Visible = showFps end
+	if nbStats.pingPill then nbStats.pingPill.Visible = showPing end
+end
+_fvdaisBQuF:CreateTab('Other'):CreateToggle({
+	Name = 'ShowFPS',
+	DefaultValue = false,
+	HoverText = 'FPS counter pill (draggable while the menu is open).',
+	Function = function()
+		local ok, err = pcall(nbStatsApply)
+		if not ok then pcall(function() AlSploitGui:notify('Night Blade', 'Stats error: ' .. tostring(err), 20) end) end -- Night Blade TEST v29: pokaz blad zamiast ciszy
+	end,
+})
+_fvdaisBQuF:CreateTab('Other'):CreateToggle({
+	Name = 'ShowPing',
+	DefaultValue = false,
+	HoverText = 'Ping counter pill (draggable while the menu is open).',
+	Function = function()
+		local ok, err = pcall(nbStatsApply)
+		if not ok then pcall(function() AlSploitGui:notify('Night Blade', 'Stats error: ' .. tostring(err), 20) end) end -- Night Blade TEST v29: pokaz blad zamiast ciszy
+	end,
+})
+-- Night Blade TEST v28: Radar (Visual) - kolko z limonkowa ramka, transparent; my jako limonkowe ">", pozostali gracze czerwone kropki, team zielone; przeciaganie tylko przy otwartym menu, pozycja zapisywana w configu
+local nbRadar = {built = false, gui = nil, frame = nil, dots = {}}
+local function nbRadarBuild()
+    if nbRadar.built then return end
+    nbRadar.built = true
+    local parentObj = nil
+    pcall(function() if gethui then parentObj = gethui() end end)
+    if not parentObj then parentObj = nbChatPlayers.LocalPlayer:WaitForChild('PlayerGui') end
+    local gui = Instance.new('ScreenGui')
+    gui.Name = 'NightBladeRadar'
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 10000002 -- Night Blade TEST v28: NAD menu (9999999)
+    pcall(function() gui.OnTopOfCoreBlur = true end) -- Night Blade TEST v28: jak menu - nad core blur
+    gui.Enabled = false
+    gui.Parent = parentObj
+    nbRadar.gui = gui
+    local frame = Instance.new('Frame')
+    frame.Name = 'Radar'
+    frame.BorderSizePixel = 0
+    frame.BackgroundColor3 = Color3.fromRGB(18, 18, 20)
+    frame.BackgroundTransparency = 0.35 -- Night Blade TEST v30: wyraznie widoczny (0.65 bylo prawie przezroczyste)
+    frame.ClipsDescendants = true
+    frame.Size = UDim2.fromOffset(170, 170)
+    frame.Position = UDim2.new(0, 16, 0, 16)
+    frame.Active = true
+    frame.Parent = gui
+    nbRadar.frame = frame
+    local corner = Instance.new('UICorner')
+    corner.CornerRadius = UDim.new(0.5, 0)
+    corner.Parent = frame
+    local stroke = Instance.new('UIStroke')
+    stroke.Color = nbChatLime
+    stroke.Thickness = 2 -- Night Blade TEST v31: ramka jak wczesniej (user nic o niej nie mowil)
+    stroke.Transparency = 0.15
+    stroke.Parent = frame
+    local me = Instance.new('TextLabel')
+    me.Name = 'Me'
+    me.BackgroundTransparency = 1
+    me.BorderSizePixel = 0
+    me.Font = Enum.Font.GothamBold
+    me.TextSize = 16
+    me.TextColor3 = nbChatLime
+    me.Text = '>'
+    me.AnchorPoint = Vector2.new(0.5, 0.5)
+    me.Position = UDim2.new(0.5, 0, 0.5, 0)
+    me.Size = UDim2.new(1, 0, 1, 0)
+    me.Rotation = -90 -- Night Blade TEST v28: ">" wskazuje gore radaru (= kierunek kamery)
+    me.ZIndex = 5
+    me.Parent = frame
+    do local p = nbChatParsePos(nbChatPosRead('Night Blade Config/radar-pos.txt')) if p then frame.Position = p end end -- Night Blade TEST v28: pamietana pozycja radaru
+    local dragging = false
+    local dragStart = nil
+    local startPos = nil
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if not nbChatMenuOpen() then return end -- Night Blade TEST v28: drag tylko przy otwartym menu
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+        end
+    end)
+    nbChatInputSvc.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local d = input.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        end
+    end)
+    nbChatInputSvc.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if dragging then nbChatPosWrite('Night Blade Config/radar-pos.txt', nbChatFmtPos(frame.Position)) end -- Night Blade TEST v28: zapis pozycji radaru
+            dragging = false
+        end
+    end)
+    local rs = game:GetService('RunService')
+    rs.RenderStepped:Connect(function()
+        if not gui.Enabled then return end
+        local lp = nbChatPlayers.LocalPlayer
+        if not lp or not lp.Character then return end
+        local lhrp = lp.Character:FindFirstChild('HumanoidRootPart')
+        local cam = workspace.CurrentCamera
+        if not lhrp or not cam then return end
+        local fwd = cam.CFrame.LookVector
+        fwd = Vector3.new(fwd.X, 0, fwd.Z)
+        if fwd.Magnitude < 0.001 then return end
+        fwd = fwd.Unit
+        local right = Vector3.new(-fwd.Z, 0, fwd.X)
+        local maxR = 170 * 0.5 - 8
+        local scale = maxR / 70 -- Night Blade TEST v28: zasieg 70 studs; dalsi gracze przyciagani do krawedzi kolka
+        for plr, dot in pairs(nbRadar.dots) do
+            if plr.Parent == nil then dot:Destroy() nbRadar.dots[plr] = nil end
+        end
+        for _, plr in ipairs(nbChatPlayers:GetPlayers()) do
+            if plr ~= lp and plr.Character then
+                local hrp = plr.Character:FindFirstChild('HumanoidRootPart')
+                if hrp then
+                    local rel = hrp.Position - lhrp.Position
+                    local x = rel:Dot(right) * scale
+                    local y = rel:Dot(fwd) * scale
+                    local len = math.sqrt(x * x + y * y)
+                    if len > maxR and len > 0 then x = x / len * maxR y = y / len * maxR end
+                    local dot = nbRadar.dots[plr]
+                    if not dot then
+                        dot = Instance.new('Frame')
+                        dot.Name = 'Dot'
+                        dot.BorderSizePixel = 0
+                        dot.AnchorPoint = Vector2.new(0.5, 0.5)
+                        dot.Size = UDim2.fromOffset(6, 6) -- Night Blade TEST v28: male kropki graczy (6px)
+                        local c = Instance.new('UICorner')
+                        c.CornerRadius = UDim.new(0.5, 0)
+                        c.Parent = dot
+                        dot.Parent = frame
+                        nbRadar.dots[plr] = dot
+                    end
+                    local isTeam = false
+                    pcall(function() isTeam = (lp.Team ~= nil and plr.Team ~= nil and plr.Team == lp.Team) end)
+                    dot.BackgroundColor3 = isTeam and Color3.fromRGB(60, 255, 110) or Color3.fromRGB(255, 60, 60) -- Night Blade TEST v28: team zielone, pozostali czerwoni
+                    dot.Position = UDim2.new(0.5, x, 0.5, -y)
+                    dot.Visible = true
+                end
+            end
+        end
+        for plr, dot in pairs(nbRadar.dots) do
+            if plr.Character == nil or plr.Character:FindFirstChild('HumanoidRootPart') == nil then dot.Visible = false end
+        end
+    end)
+end
+local function nbRadarApply()
+    local on = false
+    pcall(function() on = _lHWvUQwWGrZ.Radar.Value == true end)
+    if on then nbRadarBuild() end
+    if nbRadar.gui then nbRadar.gui.Enabled = on end
+end
+_fvdaisBQuF:CreateTab('Other'):CreateToggle({
+    Name = 'Radar',
+    DefaultValue = false,
+    HoverText = 'Radar: lime ">" is you, red dots are players, green dots are teammates (draggable while the menu is open).',
+    Function = function()
+        local ok, err = pcall(nbRadarApply)
+        if not ok then pcall(function() AlSploitGui:notify('Night Blade', 'Radar error: ' .. tostring(err), 20) end) end -- Night Blade TEST v29: pokaz blad zamiast ciszy
+    end,
+})
+_fvdaisBQuF:CreateTab('Other'):CreateToggle({
+	Name = 'FPSUnlocker',
+	DefaultValue = false,
+	HoverText = 'Removes the FPS cap (setfpscap / DFIntTaskSchedulerTargetFps).',
+	Function = function()
+		local on = false
+		pcall(function() on = _lHWvUQwWGrZ.FPSUnlocker.Value == true end)
+		pcall(function()
+			if type(setfpscap) == 'function' then setfpscap(on and 999 or 60) end
+		end)
+		pcall(function()
+			if type(setfflag) == 'function' then setfflag('DFIntTaskSchedulerTargetFps', on and '999' or '60') end
+		end)
+	end,
+})
+
 
 end
 --[[Night Blade: usunieto przedwczesne 'Script Loaded' z bridge (modulow jeszcze nie bylo); prawdziwe Loaded wysyla epilog]]
