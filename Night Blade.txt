@@ -10282,6 +10282,7 @@ the menu open the line is written again from the parts the last refresh chose, m
 answer counts as opened: some request functions return a failure on a closed port instead of
 throwing. ]]
 function build.keyFooter()
+	if true then return end -- Night Blade: usuniety dolny pasek (discord/yt)
 	local main = slinky.categories.Main
 	local window = main and main.row
 	local pages = window and window:FindFirstChild('Pages')
