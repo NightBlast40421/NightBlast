@@ -24528,9 +24528,22 @@ end _VIBIafMnZsls.LastJitter = _lcDGWmcJCYvIL return math.max(BaseDelay * 0.5, _
 return BaseDelay
 end
 end
+local _nbStableNext = 0
 local _AowABrTOzimn = _AZjLyFHbQQGEuR:CreateToggle({
 Name = string.char(65,117,116,111,99,108,105,99,107,101,114),
-Function = function() repeat local _wuDKuGNCXXb = _pmpNbCoaEkKyGq(1 / ((_lHWvUQwWGrZ.Autoclicker.LegitMode.Value == true or _ocPerIJt) and math.min(math.max(1, _lHWvUQwWGrZ.Autoclicker.Cps.Value), (9+8)) or math.max(1, _lHWvUQwWGrZ.Autoclicker.Cps.Value)))
+Function = function() repeat local _nbStableOn = _lHWvUQwWGrZ.Autoclicker.StableHitReg and _lHWvUQwWGrZ.Autoclicker.StableHitReg.Value == true
+local _wuDKuGNCXXb
+if _nbStableOn then
+local _nbTarget = math.clamp(math.floor((_lHWvUQwWGrZ.Autoclicker.HitsPer10s and _lHWvUQwWGrZ.Autoclicker.HitsPer10s.Value) or 36), 20, 40)
+local _nbInterval = math.clamp(10 / (_nbTarget * 2.6), 0.07, 0.25)
+local _nbNow = tick()
+if _nbStableNext < _nbNow then _nbStableNext = _nbNow end
+_wuDKuGNCXXb = _nbStableNext - _nbNow
+_nbStableNext = _nbStableNext + _nbInterval
+else
+_nbStableNext = 0
+_wuDKuGNCXXb = _pmpNbCoaEkKyGq(1 / ((_lHWvUQwWGrZ.Autoclicker.LegitMode.Value == true or _ocPerIJt) and math.min(math.max(1, _lHWvUQwWGrZ.Autoclicker.Cps.Value), (9+8)) or math.max(1, _lHWvUQwWGrZ.Autoclicker.Cps.Value)))
+end
 task.wait(_wuDKuGNCXXb)
 if (_lHWvUQwWGrZ.Autoclicker.MouseDown.Value == false and true or _AmBXiXMa:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)) then
 _tNXIQmxWC = false
@@ -24590,6 +24603,10 @@ Function = function() end, DefaultValue = false
 local _sKxWiOimk = _AowABrTOzimn:CreateToggle({ Name = string.char(76,101,103,105,116,77,111,100,101),
 Function = function() end,
 DefaultValue = false })
+_AowABrTOzimn:CreateToggle({ Name = 'StableHitReg', Function = function() end, DefaultValue = false,
+HoverText = 'Stable 36 hits / 10s: drift-free click cadence, no jitter or fatigue (legit).' })
+_AowABrTOzimn:CreateSlider({ Name = 'HitsPer10s', Function = function() end, MaximumValue = 40,
+DefaultValue = 36 })
 end) task.spawn(function() if _ocPerIJt == false then
 local _hRsUpZXCzdXq = _AZjLyFHbQQGEuR:CreateToggle({
 Name = string.char(73,110,115,116,97,110,116,75,105,108,108),
