@@ -21,6 +21,58 @@
 
 
 
+local nbEnv = getgenv and getgenv()
+local nbShared = type(shared) == "table" and shared or nil
+if nbEnv then nbEnv.__NightBladeKillAuraBlocked = true end
+if nbShared then nbShared.__NightBladeKillAuraBlocked = true end
+
+-- A rerun in the same round must tear down the previous instance first.
+local nbOldVape = nbEnv and nbEnv.__NightBladeTestVape
+if not nbOldVape and nbShared then nbOldVape = nbShared.__NightBladeTestVape end
+local nbOldGui = nbEnv and nbEnv.NightBladeGui
+if not nbOldGui and nbShared then nbOldGui = nbShared.NightBladeGui end
+if nbOldVape then
+    nbOldVape.Loaded = nil
+    if type(nbOldVape.Modules) == "table" then
+        for _, oldModule in pairs(nbOldVape.Modules) do
+            if type(oldModule) == "table" then
+                if type(oldModule.Toggle) == "function" then
+                    pcall(oldModule.Toggle, oldModule, false)
+                end
+                oldModule.Enabled = false
+                if type(oldModule._cleanAll) == "function" then
+                    pcall(oldModule._cleanAll, oldModule)
+                end
+            end
+        end
+    end
+    if type(nbOldVape.Connections) == "table" then
+        for _, connection in ipairs(nbOldVape.Connections) do
+            pcall(function()
+                if type(connection) == "function" then
+                    connection()
+                elseif type(connection) == "thread" then
+                    pcall(task.cancel, connection)
+                else
+                    for _, methodName in ipairs({"Disconnect", "disconnect", "Destroy", "Remove", "DoCleaning"}) do
+                        local ok, fn = pcall(function() return connection[methodName] end)
+                        if ok and type(fn) == "function" then
+                            fn(connection)
+                            break
+                        end
+                    end
+                end
+            end)
+        end
+        table.clear(nbOldVape.Connections)
+    end
+end
+local nbNativeCleanup = nbEnv and nbEnv.__NightBladeNativeKillauraCleanup
+if not nbNativeCleanup and nbShared then nbNativeCleanup = nbShared.__NightBladeNativeKillauraCleanup end
+if type(nbNativeCleanup) == "function" then pcall(nbNativeCleanup) end
+if nbEnv then nbEnv.__NightBladeKillAuraBlocked = false end
+if nbShared then nbShared.__NightBladeKillAuraBlocked = false end
+
 local nbTeleportSource = nil
 pcall(function()
 	local env = getgenv()
@@ -91,7 +143,15 @@ pcall(function()
 		
 		pcall(function() if type(oldGui.allowSaving) == "function" then oldGui:allowSaving() end end)
 		pcall(function() if type(oldGui.save) == "function" then oldGui:save() end end)
-		pcall(function() oldGui:unload() end)
+		if type(oldGui.moduleOrder) == "table" then
+            for _, oldModule in ipairs(oldGui.moduleOrder) do
+                local isAura = oldModule and (oldModule.name == "KillAuraV1" or oldModule.name == "KillAuraV2" or oldModule.name == "KillAuraV3" or oldModule.name == "KillAuraV4" or oldModule.name == "KillAuraV5" or oldModule.name == "Killaura")
+                if isAura and type(oldModule.runThread) == "thread" and oldModule.runThread ~= coroutine.running() and coroutine.status(oldModule.runThread) ~= "dead" then
+                    pcall(task.cancel, oldModule.runThread)
+                end
+            end
+        end
+        pcall(function() oldGui:unload() end)
 		
 		
 		
@@ -114,6 +174,25 @@ pcall(function()
 		env.NightBladeGui = nil
 	end
 end)
+
+-- Detach the previous instance from global callbacks and polling lookups.
+pcall(function()
+    if nbOldVape and type(nbOldVape.Modules) == "table" then table.clear(nbOldVape.Modules) end
+    if nbOldGui then
+        if type(nbOldGui.modules) == "table" then table.clear(nbOldGui.modules) end
+        if type(nbOldGui.moduleOrder) == "table" then table.clear(nbOldGui.moduleOrder) end
+    end
+end)
+if nbEnv then
+    nbEnv.__NightBladeAuraChanged = nil
+    nbEnv.__NightBladeNativeKillauraCleanup = nil
+    nbEnv.__NightBladeTestVape = nil
+end
+if nbShared then
+    nbShared.__NightBladeAuraChanged = nil
+    nbShared.__NightBladeNativeKillauraCleanup = nil
+    nbShared.__NightBladeTestVape = nil
+end
 
 local function nbDestroyOrphanMenuGuis(parent)
 	if not parent then return end
@@ -234,7 +313,7 @@ screenGui.Parent = playerGui
 
 local window = Instance.new("Frame")
 window.Name = "NightBladeWindow"
-window.Size = UDim2.fromOffset(520, 190)
+window.Size = UDim2.fromOffset(660, 240)
 window.Position = UDim2.fromScale(0.5, 0.5)
 window.AnchorPoint = Vector2.new(0.5, 0.5)
 window.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
@@ -250,130 +329,24 @@ windowStroke.Color = Color3.fromRGB(40, 40, 44)
 windowStroke.Thickness = 1
 windowStroke.Parent = window
 
-local topBar = Instance.new("Frame")
-topBar.Size = UDim2.new(1, 0, 0, 38)
-topBar.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
-topBar.BorderSizePixel = 0
-topBar.Parent = window
-
-local topCorner = Instance.new("UICorner")
-topCorner.CornerRadius = UDim.new(0, 2)
-topCorner.Parent = topBar
-
-local topBottomCover = Instance.new("Frame")
-topBottomCover.Size = UDim2.new(1, 0, 0, 10)
-topBottomCover.Position = UDim2.fromOffset(0, 28)
-topBottomCover.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
-topBottomCover.BorderSizePixel = 0
-topBottomCover.Parent = topBar
-
-local promptIcon = Instance.new("TextLabel")
-promptIcon.Size = UDim2.fromOffset(40, 38)
-promptIcon.Position = UDim2.fromOffset(10, 0)
-promptIcon.BackgroundTransparency = 1
-promptIcon.Text = ">_"
-promptIcon.TextColor3 = Color3.fromRGB(165, 165, 172)
-promptIcon.Font = UI_FONT
-promptIcon.TextSize = 14
-promptIcon.TextXAlignment = Enum.TextXAlignment.Left
-promptIcon.AutoLocalize = false
-promptIcon.Visible = false
-promptIcon.Parent = topBar
-
-local titleText = Instance.new("TextLabel")
-titleText.Size = UDim2.new(1, -180, 1, 0)
-titleText.Position = UDim2.fromOffset(90, 0)
-titleText.BackgroundTransparency = 1
-titleText.Text = "./Night Blade"
-titleText.TextColor3 = Color3.fromRGB(190, 190, 198)
-titleText.Font = UI_FONT
-titleText.TextSize = 14
-titleText.TextXAlignment = Enum.TextXAlignment.Center
-titleText.AutoLocalize = false
-titleText.Visible = false
-titleText.Parent = topBar
-
-local dragging = false
 local closed = false
-local dragStart = Vector2.new(0, 0)
-local windowStart = UDim2.fromOffset(0, 0)
-
-local function startDragging(input)
-	if closed or not window.Visible then
-		return
-	end
-
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = true
-		dragStart = input.Position
-		windowStart = window.Position
-	end
-end
-
-topBar.Active = true
-promptIcon.Active = true
-titleText.Active = true
-topBar.InputBegan:Connect(startDragging)
-promptIcon.InputBegan:Connect(startDragging)
-titleText.InputBegan:Connect(startDragging)
-
-UserInputService.InputChanged:Connect(function(input)
-	if not dragging or closed then
-		return
-	end
-
-	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-		local delta = input.Position - dragStart
-		window.Position = UDim2.new(
-			windowStart.X.Scale,
-			windowStart.X.Offset + delta.X,
-			windowStart.Y.Scale,
-			windowStart.Y.Offset + delta.Y
-		)
-	end
+local LOADER_TEXT = "NIGHT BLADE"
+local LOADER_FONT_SIZE = 52
+local loaderTextWidth = 520
+pcall(function()
+	local measured = game:GetService("TextService"):GetTextSize(LOADER_TEXT, LOADER_FONT_SIZE, Enum.Font.GothamBlack, Vector2.new(2000, 200))
+	loaderTextWidth = math.ceil(measured.X) + 10
 end)
-
-UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = false
-	end
-end)
-
-local closeButton = Instance.new("TextButton")
-closeButton.Name = "CloseButton"
-closeButton.Size = UDim2.fromOffset(38, 38)
-closeButton.Position = UDim2.new(1, -48, 0, 0)
-closeButton.BackgroundTransparency = 1
-closeButton.Text = "x"
-closeButton.TextColor3 = Color3.fromRGB(155, 155, 162)
-closeButton.Font = UI_FONT
-closeButton.TextSize = 16
-closeButton.AutoButtonColor = false
-closeButton.Active = true
-closeButton.AutoLocalize = false
-closeButton.Visible = false
-closeButton.Parent = topBar
-
-closeButton.Activated:Connect(function()
-	if closed then
-		return
-	end
-
-	closed = true
-	dragging = false
-	screenGui:Destroy()
-end)
-
 local contentLabel = Instance.new("TextLabel")
-contentLabel.Size = UDim2.new(1, -40, 0, 64)
-contentLabel.Position = UDim2.fromOffset(20, 52) 
+contentLabel.Size = UDim2.fromOffset(loaderTextWidth, 96)
+contentLabel.Position = UDim2.fromOffset(math.max(24, (660 - loaderTextWidth) / 2), (240 - 96) / 2 - 1)
 contentLabel.BackgroundTransparency = 1
-contentLabel.TextColor3 = Color3.fromRGB(163, 230, 53) 
+contentLabel.TextColor3 = Color3.fromRGB(163, 230, 53)
 contentLabel.Font = Enum.Font.GothamBlack
 contentLabel.TextWrapped = false
-contentLabel.TextSize = 36 
+contentLabel.TextSize = LOADER_FONT_SIZE
 contentLabel.LineHeight = 1.05
-contentLabel.TextXAlignment = Enum.TextXAlignment.Center
+contentLabel.TextXAlignment = Enum.TextXAlignment.Left
 contentLabel.TextYAlignment = Enum.TextYAlignment.Center
 contentLabel.RichText = false
 contentLabel.AutoLocalize = false
@@ -386,7 +359,7 @@ local notification = Instance.new("Frame")
 notification.Name = "LoadedNotification"
 notification.Size = UDim2.fromOffset(notificationWidth, 78)
 notification.AnchorPoint = Vector2.new(1, 1)
-notification.BackgroundColor3 = Color3.fromRGB(24, 24, 26)
+notification.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
 notification.BackgroundTransparency = 0
 notification.BorderSizePixel = 0
 notification.Visible = false
@@ -394,62 +367,34 @@ notification.ZIndex = 2
 notification.Parent = screenGui
 
 local notificationCorner = Instance.new("UICorner")
-notificationCorner.CornerRadius = UDim.new(0, 2)
+notificationCorner.CornerRadius = UDim.new(0, 3)
 notificationCorner.Parent = notification
 
-local notificationStroke = Instance.new("UIStroke")
-notificationStroke.Color = Color3.fromRGB(56, 56, 62)
-notificationStroke.Thickness = 1
-notificationStroke.Parent = notification
-
-local notificationTopBar = Instance.new("Frame")
-notificationTopBar.Size = UDim2.new(1, 0, 0, 24)
-notificationTopBar.BackgroundColor3 = Color3.fromRGB(29, 29, 32)
-notificationTopBar.BorderSizePixel = 0
-notificationTopBar.ZIndex = 3
-notificationTopBar.Parent = notification
-
-local notificationTopCorner = Instance.new("UICorner")
-notificationTopCorner.CornerRadius = UDim.new(0, 2)
-notificationTopCorner.Parent = notificationTopBar
-
-local notificationPrompt = Instance.new("TextLabel")
-notificationPrompt.Size = UDim2.fromOffset(30, 24)
-notificationPrompt.Position = UDim2.fromOffset(8, 0)
-notificationPrompt.BackgroundTransparency = 1
-notificationPrompt.Text = ">_"
-notificationPrompt.TextColor3 = Color3.fromRGB(165, 165, 172)
-notificationPrompt.Font = UI_FONT
-notificationPrompt.TextSize = 12
-notificationPrompt.TextXAlignment = Enum.TextXAlignment.Left
-notificationPrompt.ZIndex = 4
-notificationPrompt.AutoLocalize = false
-notificationPrompt.Parent = notificationTopBar
-
 local notificationTitle = Instance.new("TextLabel")
-notificationTitle.Size = UDim2.fromOffset(170, 24)
-notificationTitle.Position = UDim2.fromOffset(40, 0)
+notificationTitle.Size = UDim2.fromOffset(notificationWidth - 28, 16)
+notificationTitle.Position = UDim2.fromOffset(14, 10)
 notificationTitle.BackgroundTransparency = 1
-notificationTitle.Text = "./Night Blade"
-notificationTitle.TextColor3 = Color3.fromRGB(190, 190, 198)
+notificationTitle.Text = "Night Blade"
+notificationTitle.TextColor3 = Color3.fromRGB(163, 230, 53)
 notificationTitle.Font = UI_FONT
 notificationTitle.TextSize = 12
 notificationTitle.TextXAlignment = Enum.TextXAlignment.Left
+notificationTitle.TextYAlignment = Enum.TextYAlignment.Top
 notificationTitle.ZIndex = 4
 notificationTitle.AutoLocalize = false
-notificationTitle.Parent = notificationTopBar
+notificationTitle.Parent = notification
 
 local notificationBody = Instance.new("TextLabel")
-notificationBody.Size = UDim2.fromOffset(notificationWidth - 24, 42)
-notificationBody.Position = UDim2.fromOffset(12, 28)
+notificationBody.Size = UDim2.fromOffset(notificationWidth - 28, 40)
+notificationBody.Position = UDim2.fromOffset(14, 30)
 notificationBody.BackgroundTransparency = 1
 notificationBody.Text = "Loaded! Press Right Shift to open the Gui"
-notificationBody.TextColor3 = Color3.fromRGB(230, 230, 230)
+notificationBody.TextColor3 = Color3.new(1, 1, 1)
 notificationBody.TextTransparency = 0
 notificationBody.Font = UI_FONT
 notificationBody.TextSize = 13
 notificationBody.TextXAlignment = Enum.TextXAlignment.Left
-notificationBody.TextYAlignment = Enum.TextYAlignment.Center
+notificationBody.TextYAlignment = Enum.TextYAlignment.Top
 notificationBody.Visible = true
 notificationBody.ZIndex = 4
 notificationBody.AutoLocalize = false
@@ -460,16 +405,6 @@ local notificationHiddenPosition = UDim2.new(1, notificationWidth + notification
 notification.Position = notificationHiddenPosition
 
 
-local function setWindowTransparency(value)
-	window.BackgroundTransparency = value
-	windowStroke.Transparency = value
-	topBar.BackgroundTransparency = value
-	topBottomCover.BackgroundTransparency = value
-	promptIcon.TextTransparency = value
-	titleText.TextTransparency = value
-	closeButton.TextTransparency = value
-	contentLabel.TextTransparency = value
-end
 
 local function slidePosition(object, target, duration)
 	local start = object.Position
@@ -517,66 +452,38 @@ local function makeStackNotification(text)
 	frame.Name = "OptionNotification"
 	frame.Size = UDim2.fromOffset(notificationWidth, stackNotificationHeight)
 	frame.AnchorPoint = Vector2.new(1, 1)
-	frame.BackgroundColor3 = Color3.fromRGB(24, 24, 26)
+	frame.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
 	frame.BorderSizePixel = 0
 	frame.ZIndex = 5
 
 	local frameCorner = Instance.new("UICorner")
-	frameCorner.CornerRadius = UDim.new(0, 2)
+	frameCorner.CornerRadius = UDim.new(0, 3)
 	frameCorner.Parent = frame
 
-	local frameStroke = Instance.new("UIStroke")
-	frameStroke.Color = Color3.fromRGB(56, 56, 62)
-	frameStroke.Thickness = 1
-	frameStroke.Parent = frame
-
-	local topBar = Instance.new("Frame")
-	topBar.Size = UDim2.new(1, 0, 0, 24)
-	topBar.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
-	topBar.BorderSizePixel = 0
-	topBar.ZIndex = 6
-	topBar.Parent = frame
-
-	local topCorner = Instance.new("UICorner")
-	topCorner.CornerRadius = UDim.new(0, 2)
-	topCorner.Parent = topBar
-
-	local prompt = Instance.new("TextLabel")
-	prompt.Size = UDim2.fromOffset(30, 24)
-	prompt.Position = UDim2.fromOffset(8, 0)
-	prompt.BackgroundTransparency = 1
-	prompt.Text = ">_"
-	prompt.TextColor3 = Color3.fromRGB(165, 165, 172)
-	prompt.Font = UI_FONT
-	prompt.TextSize = 12
-	prompt.TextXAlignment = Enum.TextXAlignment.Left
-	prompt.ZIndex = 7
-	prompt.AutoLocalize = false
-	prompt.Parent = topBar
-
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.fromOffset(170, 24)
-	title.Position = UDim2.fromOffset(40, 0)
+	title.Size = UDim2.fromOffset(notificationWidth - 28, 16)
+	title.Position = UDim2.fromOffset(14, 10)
 	title.BackgroundTransparency = 1
-	title.Text = "./Night Blade"
-	title.TextColor3 = Color3.fromRGB(190, 190, 198)
+	title.Text = "Night Blade"
+	title.TextColor3 = Color3.fromRGB(163, 230, 53)
 	title.Font = UI_FONT
 	title.TextSize = 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.TextYAlignment = Enum.TextYAlignment.Top
 	title.ZIndex = 7
 	title.AutoLocalize = false
-	title.Parent = topBar
+	title.Parent = frame
 
 	local body = Instance.new("TextLabel")
-	body.Size = UDim2.fromOffset(notificationWidth - 24, 42)
-	body.Position = UDim2.fromOffset(12, 28)
+	body.Size = UDim2.fromOffset(notificationWidth - 28, 40)
+	body.Position = UDim2.fromOffset(14, 30)
 	body.BackgroundTransparency = 1
 	body.Text = text
-	body.TextColor3 = Color3.fromRGB(230, 230, 230)
+	body.TextColor3 = Color3.new(1, 1, 1)
 	body.Font = UI_FONT
 	body.TextSize = 13
 	body.TextXAlignment = Enum.TextXAlignment.Left
-	body.TextYAlignment = Enum.TextYAlignment.Center
+	body.TextYAlignment = Enum.TextYAlignment.Top
 	body.ZIndex = 7
 	body.AutoLocalize = false
 	body.Parent = frame
@@ -620,37 +527,60 @@ local function showNotification(text)
 end
 
 local function playSequence()
-	local fullText = "NIGHT BLADE"
-	local drawDuration = 1.6
-	local startTime = os.clock()
-	while true do
-		if closed then
-			return
-		end
-		local p = math.clamp((os.clock() - startTime) / drawDuration, 0, 1)
-		contentLabel.Text = string.sub(fullText, 1, math.floor(p * #fullText))
-		if p >= 1 then break end
-		task.wait()
-	end
-	contentLabel.Text = fullText
-	task.wait(0.8)
+	local fullText = LOADER_TEXT
 	if closed then
 		return
 	end
-	local fadeDuration = 1.2
-	local fadeSteps = 24
-	for step = 1, fadeSteps do
+
+	-- "N." z migajaca kropka
+	contentLabel.Text = "N."
+	local dotVisible = true
+	for _ = 1, 4 do
 		if closed then
 			return
 		end
-		setWindowTransparency(step / fadeSteps)
-		task.wait(fadeDuration / fadeSteps)
+		task.wait(0.22)
+		dotVisible = not dotVisible
+		contentLabel.Text = dotVisible and "N." or "N"
 	end
+
+	-- pisanie od lewej do prawej rownym tempem
+	for i = 1, #fullText do
+		if closed then
+			return
+		end
+		contentLabel.Text = string.sub(fullText, 1, i)
+		task.wait(0.075)
+	end
+	contentLabel.Text = fullText
+
+	-- chwila przerwy
+	task.wait(0.7)
+	if closed then
+		return
+	end
+
+	-- odpisywanie od prawej do lewej
+	for i = #fullText - 1, 0, -1 do
+		if closed then
+			return
+		end
+		contentLabel.Text = string.sub(fullText, 1, i)
+		task.wait(0.045)
+	end
+	contentLabel.Text = ""
+
+	-- plynne zanikanie
+	local fadeInfo = TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+	local windowFade = TweenService:Create(window, fadeInfo, { BackgroundTransparency = 1 })
+	local strokeFade = TweenService:Create(windowStroke, fadeInfo, { Transparency = 1 })
+	windowFade:Play()
+	strokeFade:Play()
+	windowFade.Completed:Wait()
 	if closed then
 		return
 	end
 	window.Visible = false
-	dragging = false
 	notification.Visible = false
 end
 
@@ -1079,6 +1009,7 @@ end
  
 local RUN_HANDOVER = 5
 local function startRun(component, props, token)
+	if component.startToken ~= token or not component.enabled then return end
 	local old = component.runThread
 	if old and old ~= coroutine.running() and coroutine.status(old) == 'suspended' then
 		component.enabled = false
@@ -1095,6 +1026,7 @@ local function startRun(component, props, token)
 		end
 		slinky:requestSave()
 	end
+	if component.startToken ~= token or not component.enabled then return end
 	component.runThread = coroutine.running()
 	props.toggled(true)
 end
@@ -4892,9 +4824,10 @@ end
 
  
 function slinky:notify(title, text, duration, type)
-	
-	
-	
+
+
+
+
 	local nbGateOpen = false
 	pcall(function() local e = getgenv and getgenv() if e then nbGateOpen = e.NightBladeNotifyOpen == true end end)
 	if not nbGateOpen and tostring(text or '') ~= 'Loading Bedwars Modules ...' then return end
@@ -4911,27 +4844,22 @@ function slinky:notify(title, text, duration, type)
 
 		duration = tonumber(duration)
 		duration = math.max(duration and duration > 0 and duration or 0, ui.NotifyLifetime)
-		local accent = type == 'alert' and theme.Red or type == 'warning' and theme.Yellow or type == 'success' and theme.NotifyGreen or theme.Accent()
 
-		local plainTitle = removeTags(tostring(title or 'Night Blade'))
-		if #plainTitle > 18 or tostring(title):find('<', 1, true) then
-			text = tostring(title)..'  <font color="#a2a19d">'..tostring(text or '')..'</font>'
-			plainTitle = 'Night Blade'
-		elseif plainTitle:lower() == 'slinky' then
-			plainTitle = 'Night Blade'
+		local bodyText = tostring(text or '')
+		bodyText = removeTags(bodyText)
+		if bodyText == '' then
+			bodyText = tostring(title or '')
 		end
-		local tagText = './' .. plainTitle 
 
 		local zoom = ui.hudZoom()
-		local messageHeight, wraps, messageWidth = 66, false, 0 
+		local messageHeight, wraps, messageWidth = 70, false, 0
 		pcall(function()
 			local available = viewportWidth() / (math.max(scale.Scale, 0.05) * zoom) - 40
-			local tagWidth = getfontbounds(tagText, theme.em(14), fonts.face('Medium')).X + 21
-			messageWidth = math.floor(math.clamp(available - 24, 200, 366)) 
+			messageWidth = math.floor(math.clamp(available - 24, 200, 366))
 			local height
-			height, wraps = ui.wrappedHeight(removeTags(tostring(text or '')), theme.em(13), fonts.face('Medium'), messageWidth)
+			height, wraps = ui.wrappedHeight(removeTags(bodyText), theme.em(13), fonts.face('Medium'), messageWidth)
 			if wraps then
-				messageHeight = 40 + math.ceil(height) 
+				messageHeight = 44 + math.ceil(height)
 			end
 		end)
 
@@ -4946,7 +4874,7 @@ function slinky:notify(title, text, duration, type)
 		local notification = ui.new('Frame', {
 			AnchorPoint = anchor,
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = Color3.fromRGB(24, 24, 26), 
+			BackgroundColor3 = Color3.fromRGB(12, 12, 14),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Position = hiddenPosition,
@@ -4960,55 +4888,49 @@ function slinky:notify(title, text, duration, type)
 		notification:SetAttribute('SlotTop', layout and layout.NotifyTop and true or false)
 		ui.hudScale(notification, true)
 		notification.Parent = notifications
-		ui.corner(notification, UDim.new(0, 2)) 
-		ui.stroke(notification, Color3.fromRGB(56, 56, 62), 1, 0) 
-		ui.padding(notification, 12, 12, 0, 6) 
-		ui.list(notification, 2, false) 
-		local topBar = ui.new('Frame', {Name = 'NightBladeTopBar', AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(29, 29, 32), BorderSizePixel = 0, LayoutOrder = 1, Size = UDim2.fromOffset(wraps and (messageWidth + 24) or 0, 24)}, notification)
-		ui.corner(topBar, 2)
-		ui.list(topBar, 6, true)
-		ui.padding(topBar, 8, 8, 0, 0)
-		local promptLabel = ui.text(topBar, {Text = '>_', Size = 12, Weight = 'Medium', Color = Color3.fromRGB(165, 165, 172), Props = {AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Size = UDim2.fromOffset(0, 24), TextTransparency = 1}})
-		promptLabel.TextYAlignment = Enum.TextYAlignment.Center
+		ui.corner(notification, UDim.new(0, 3))
+		ui.padding(notification, 14, 14, 10, 10)
+		ui.list(notification, 4, false)
 
-		local tagLabel = ui.text(topBar, {Text = tagText, Size = 12, Weight = 'Medium', Color = Color3.fromRGB(163, 230, 53), AlignX = Enum.TextXAlignment.Center, Props = { 
-			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = Color3.fromRGB(29, 29, 32), 
-			BackgroundTransparency = 1,
-			LayoutOrder = 2,
-			Size = UDim2.fromOffset(0, 24),
-			TextTransparency = 1,
-			ZIndex = 5
-		}})
-		ui.corner(tagLabel, 2) 
-		ui.padding(tagLabel, 4, 4, 0, 0)
-		if not (type == 'alert' or type == 'warning' or type == 'success') then
-			local stopFollow = slinky:followAccent(function(color) 
-				tagLabel.TextColor3 = Color3.fromRGB(163, 230, 53) 
-				tagLabel.BackgroundColor3 = Color3.fromRGB(29, 29, 32)
-			end)
-			notification.Destroying:Once(stopFollow)
-		end
+		local headerLabel = ui.text(notification, {
+			Text = 'Night Blade',
+			Size = 12,
+			Weight = 'Medium',
+			Color = Color3.fromRGB(163, 230, 53),
+			AlignX = Enum.TextXAlignment.Left,
+			AlignY = Enum.TextYAlignment.Top,
+			Props = {
+				AutomaticSize = Enum.AutomaticSize.X,
+				LayoutOrder = 1,
+				Size = UDim2.fromOffset(0, 16),
+				TextTransparency = 1,
+				ZIndex = 5
+			}
+		})
 
-		local message = ui.text(notification, {Text = tostring(text or ''), Size = 13, Weight = 'Medium', Color = theme.NotifyText, Props = {
-			AutomaticSize = wraps and Enum.AutomaticSize.None or Enum.AutomaticSize.X,
-			LayoutOrder = 2,
-			RichText = true,
-			Size = UDim2.fromOffset(wraps and messageWidth or 0, math.max(18, messageHeight - 32)), 
-			TextTransparency = 1,
-			TextWrapped = wraps,
-			ZIndex = 5
-		}})
-		message.TextYAlignment = Enum.TextYAlignment.Center
+		local message = ui.text(notification, {
+			Text = bodyText,
+			Size = 13,
+			Weight = 'Medium',
+			Color = Color3.new(1, 1, 1),
+			AlignX = Enum.TextXAlignment.Left,
+			AlignY = Enum.TextYAlignment.Top,
+			Props = {
+				AutomaticSize = wraps and Enum.AutomaticSize.None or Enum.AutomaticSize.X,
+				LayoutOrder = 2,
+				RichText = false,
+				Size = UDim2.fromOffset(wraps and messageWidth or 0, math.max(18, messageHeight - 40)),
+				TextTransparency = 1,
+				TextWrapped = wraps,
+				ZIndex = 5
+			}
+		})
 
-		
 		local notifyInfo = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		local function fade(value)
 			tween:Tween(notification, notifyInfo, {BackgroundTransparency = value}, 'notify')
-			tween:Tween(tagLabel, notifyInfo, {BackgroundTransparency = value, TextTransparency = value}, 'notify')
+			tween:Tween(headerLabel, notifyInfo, {TextTransparency = value}, 'notify')
 			tween:Tween(message, notifyInfo, {TextTransparency = value}, 'notify')
-			tween:Tween(topBar, notifyInfo, {BackgroundTransparency = value}, 'notify') 
-			tween:Tween(promptLabel, notifyInfo, {TextTransparency = value}, 'notify') 
 		end
 		tween:Tween(notification, notifyInfo, {Position = shownPosition})
 		fade(0)
@@ -5027,7 +4949,7 @@ function slinky:notify(title, text, duration, type)
 
 			task.wait(exitTime)
 			tween:Cancel(notification)
-			for _, part in {notification, tagLabel, message, topBar, promptLabel} do
+			for _, part in {notification, headerLabel, message} do
 				tween:Cancel(part, 'notify')
 			end
 			notification:ClearAllChildren()
@@ -5035,6 +4957,7 @@ function slinky:notify(title, text, duration, type)
 		end)
 	end)
 end
+
 
 
 
@@ -18432,6 +18355,17 @@ components.module = function(props, children, api)
 		end
 		self.enabled = not self.enabled
 		local enabled = self.enabled
+		local auraModule = props.name == 'KillAuraV1' or props.name == 'KillAuraV2' or props.name == 'KillAuraV3' or props.name == 'KillAuraV4' or props.name == 'KillAuraV5' or props.name == 'Killaura'
+		if not self.enabled and auraModule then
+			local oldRun = self.runThread
+			if oldRun and oldRun ~= coroutine.running() and coroutine.status(oldRun) ~= 'dead' then
+				pcall(task.cancel, oldRun)
+			end
+			self.runThread = nil
+		end
+		if type(props.onStateChange) == 'function' then
+			pcall(props.onStateChange, self.enabled)
+		end
 		view.Switch:Set(self.enabled, liveAccent(self.index, 0.025))
 		if self.bind and self.bind.mobile then
 			self.bind.mobile.BackgroundColor3 = self.enabled and theme.Accent() or theme.Bar
@@ -18464,7 +18398,11 @@ components.module = function(props, children, api)
 		elseif enabled then
 			task.spawn(startRun, self, props, token)
 		else
-			task.spawn(props.toggled, false)
+			if auraModule then
+				pcall(props.toggled, false)
+			else
+				task.spawn(props.toggled, false)
+			end
 		end
 	end
 
@@ -20480,6 +20418,22 @@ if _eZzVIJORVDpBNd.KeyCode == Enum.KeyCode.M and _xMWtSIbvFJ == false then _GlLb
 end end)
 end)
 local _lHWvUQwWGrZ = {}
+local function nbCopyAlSploitConfig(dst, src)
+    if type(dst) ~= "table" or type(src) ~= "table" or dst == src then return dst end
+    for key in pairs(dst) do
+        if type(dst[key]) ~= "table" or type(src[key]) ~= "table" then
+            dst[key] = nil
+        end
+    end
+    for key, value in pairs(src) do
+        if type(value) == "table" and type(dst[key]) == "table" then
+            nbCopyAlSploitConfig(dst[key], value)
+        else
+            dst[key] = value
+        end
+    end
+    return dst
+end
 local _HMCijsqGfUmb = Color3.new(1, 1, 1)
 local _VVqXvvxTAEi = Color3.new(1, 1, 1)
 local _BGveslhlUVvsO = 0
@@ -20534,7 +20488,7 @@ end)
 do
 if _qxYxGxcKukZqtP and _CNQRKeKtqNZ(string.char(65,108,83,112,108,111,105,116,67,111,110,102,105,103,117,114,97,116,105,111,110,46,106,115,111,110)) and _GWKlcsbpAJ then
 local _zDLtdThzIL = _szQGYQwQCxQS:JSONDecode(_GWKlcsbpAJ(string.char(65,108,83,112,108,111,105,116,67,111,110,102,105,103,117,114,97,116,105,111,110,46,106,115,111,110)))
-_lHWvUQwWGrZ = _zDLtdThzIL
+nbCopyAlSploitConfig(_lHWvUQwWGrZ, _zDLtdThzIL)
 end
 if not _GWKlcsbpAJ then CreateNotification(3, string.char(85,110,97,98,108,101,32,84,111,32,76,111,97,100,32,83,101,116,116,105,110,103,115))
 end
@@ -20726,7 +20680,7 @@ end)
 for _aQHRMMoiaCY, _takXbFhmPBej in next, _HGZsBfSUfHGRz do
 _fvdaisBQuF:CreateConfig(_ANwnOQZeNvyNAg, _takXbFhmPBej.Name, _takXbFhmPBej.Description, _aQHRMMoiaCY, function(_NUtVwQyFoJlqyF)
 if _NUtVwQyFoJlqyF == true then
-_lHWvUQwWGrZ = _takXbFhmPBej.AlSploitConfiguration
+nbCopyAlSploitConfig(_lHWvUQwWGrZ, _takXbFhmPBej.AlSploitConfiguration)
 if _CNQRKeKtqNZ and _CNQRKeKtqNZ(string.char(65,108,83,112,108,111,105,116,67,111,110,102,105,103,117,114,97,116,105,111,110,46,106,115,111,110)) and _qxYxGxcKukZqtP then
 local _EhmrUjYvdbwZ = _szQGYQwQCxQS:JSONEncode(_lHWvUQwWGrZ)
 _qxYxGxcKukZqtP(string.char(65,108,83,112,108,111,105,116,67,111,110,102,105,103,117,114,97,116,105,111,110,46,106,115,111,110), _EhmrUjYvdbwZ)
@@ -22846,8 +22800,9 @@ do
 
 	
 	
+	local __syncGui = AlSploitGui
 	task.spawn(function()
-		while true do
+		while __syncGui.loaded ~= nil do
 			if not __busy then
 				for _, r in ipairs(__regs) do
 					local v = r.tbl.Value
@@ -22875,11 +22830,10 @@ do
 	function TabMT:CreateToggle(info)
         local name = tostring(info.Name)
         local mod
-        local didFireFor = nil 
+        local didFireFor = nil
         local entry = __entry(_lHWvUQwWGrZ, name, info.DefaultValue == true, function(v)
             if not mod or mod.enabled == nil then return end
             if AlSploitGui.applying then
-                
                 if mod.enabled ~= v then entry.Value = mod.enabled == true end
                 return
             end
@@ -22893,10 +22847,27 @@ do
             end
         end)
         local win = (__renderSet[name] and AlSploitGui.categories.Render) or self.win
+        local function nbSyncState(on)
+            on = on == true
+            -- This write must happen before flip yields. Otherwise the 0.25 s
+            -- config sync can read the old value and flip the module back.
+            entry.Value = on
+            if name == 'Killaura' then
+                local nbEnv = getgenv and getgenv()
+                local nbChanged = nbEnv and nbEnv.__NightBladeAuraChanged
+                if not nbChanged and type(shared) == 'table' then
+                    nbChanged = shared.__NightBladeAuraChanged
+                end
+                if type(nbChanged) == 'function' then
+                    pcall(nbChanged, 'Killaura', on)
+                end
+            end
+        end
         mod = win:module(name, {
             label = name,
             about = __clean(info.HoverText),
             toggled = function()
+                nbSyncState(mod.enabled == true)
                 if __busy then return end
                 __busy = true
                 entry.Value = mod.enabled == true
@@ -22904,8 +22875,9 @@ do
                 if not AlSploitGui.applying then
                     didFireFor = entry.Value
                     __fire(info.Function)
-                end 
+                end
             end,
+            onStateChange = nbSyncState,
         })
         if entry.Value == true then
             __busy = true
@@ -24905,7 +24877,7 @@ Name = string.char(84,97,114,103,101,116,66,111,120,67,111,108,111,114),
 Function = function() end, DefaultValue = Color3.new(1, 0.278431, 0.290196)
 }) _niOAwroIDUHdMX[string.char(75,105,108,108,97,117,114,97,67,111,110,110,101,99,116,105,111,110)] = _XwcSMRJzV.Heartbeat:Connect(function(_OdZXyigxObqqZV)
 local _XknztjYcrOUC = (_lHWvUQwWGrZ.Killaura.HitChance.Value == (75+25) and 1 or math.random(1, ((38+62) / _lHWvUQwWGrZ.Killaura.HitChance.Value)))
-if IsAlive(_leujzniCwDbwfI) == true and _YlNYVmYYWO() ~= 0 and _XknztjYcrOUC == 1 and _lHWvUQwWGrZ.Killaura.Value == true then local _fPhEKqoSindhwQ, _FgmTgaoyt = _SPoKzNHHavTl(_lHWvUQwWGrZ.Killaura.Range.Value, true)
+if IsAlive(_leujzniCwDbwfI) == true and _YlNYVmYYWO() ~= 0 and _XknztjYcrOUC == 1 and _VHiwqOfJx.entry and _VHiwqOfJx.entry.Value == true and _VHiwqOfJx.mod and _VHiwqOfJx.mod.enabled == true then local _fPhEKqoSindhwQ, _FgmTgaoyt = _SPoKzNHHavTl(_lHWvUQwWGrZ.Killaura.Range.Value, true)
 local _tYTQRgeRNfzG, _AvsZayoMj = _tSpvGNrxHWf(_leujzniCwDbwfI)
 if not _XAMuYTrnPlzdON and _fPhEKqoSindhwQ then _XAMuYTrnPlzdON = _fPhEKqoSindhwQ
 end
@@ -25001,11 +24973,30 @@ _iGBoskcgDWXFn = nil end if _ritrqvBdg then _ritrqvBdg:Destroy()
 _ritrqvBdg = nil
 end end
 task.spawn(function()
-if _AvsZayoMj and _AvsZayoMj.tool and not _fPhEKqoSindhwQ or _lHWvUQwWGrZ.Killaura.Value == false then
+if (_AvsZayoMj and _AvsZayoMj.tool and not _fPhEKqoSindhwQ) or not _VHiwqOfJx.entry or _VHiwqOfJx.entry.Value ~= true or not _VHiwqOfJx.mod or _VHiwqOfJx.mod.enabled ~= true then
 _FMYjzzrZSYAAYS(_rbHJaBSUOyX.Neutral)
 end end)
 end
 end)
+do
+    local nbNativeEnv = getgenv and getgenv()
+    local nbNativeShared = type(shared) == "table" and shared or nil
+    local function nbCleanNativeKillaura()
+        if _VHiwqOfJx and _VHiwqOfJx.entry then _VHiwqOfJx.entry.Value = false end
+        pcall(function() _lHWvUQwWGrZ.Killaura.Value = false end)
+        local nativeK = _VHiwqOfJx and _VHiwqOfJx.mod
+        if nativeK and nativeK.enabled and type(nativeK.flip) == "function" then
+            pcall(nativeK.flip, nativeK)
+        end
+        local connection = _niOAwroIDUHdMX["KillauraConnection"]
+        if connection then
+            pcall(function() connection:Disconnect() end)
+            _niOAwroIDUHdMX["KillauraConnection"] = nil
+        end
+    end
+    if nbNativeEnv then nbNativeEnv.__NightBladeNativeKillauraCleanup = nbCleanNativeKillaura end
+    if nbNativeShared then nbNativeShared.__NightBladeNativeKillauraCleanup = nbCleanNativeKillaura end
+end
 _RKWxWDbXa.Event:Connect(function()
 if _iGBoskcgDWXFn then
 _iGBoskcgDWXFn:Destroy()
@@ -33693,6 +33684,11 @@ vape.ThreadFix = (setthreadidentity ~= nil)
 vape.Keybind = {"RightShift"}
 vape.Connections = {}
 vape.Modules = {}
+pcall(function()
+    local e = getgenv and getgenv()
+    if e then e.__NightBladeTestVape = vape end
+    if type(shared) == "table" then shared.__NightBladeTestVape = vape end
+end)
 vape.Profile = "NightBladeTest"
 vape.gui = nil
 pcall(function()
@@ -33710,6 +33706,36 @@ local function bw2RegisterClean(obj)
 		table.insert(vape.Connections, obj)
 	end
 	return obj
+end
+
+local function bw2DisconnectClean(obj)
+    if obj == nil then return end
+    if type(obj) == "function" then
+        pcall(obj)
+        return
+    end
+    if type(obj) == "thread" then
+        pcall(task.cancel, obj)
+        return
+    end
+    for _, methodName in ipairs({"Disconnect", "disconnect", "Destroy", "Remove", "DoCleaning"}) do
+        local ok, fn = pcall(function() return obj[methodName] end)
+        if ok and type(fn) == "function" then
+            pcall(fn, obj)
+            return
+        end
+    end
+end
+
+local function bw2CleanEntry(obj)
+    local done = false
+    return {
+        Disconnect = function()
+            if done then return end
+            done = true
+            bw2DisconnectClean(obj)
+        end,
+    }
 end
 
 vape.Clean = function(a, b)
@@ -33745,6 +33771,7 @@ vape.UpdateTextGUI = function()
 end
 
 vape.Uninject = function(self)
+	vape.Loaded = nil
 	for _, conn in ipairs(vape.Connections) do
 		pcall(function()
 			if type(conn) == "table" and type(conn.Disconnect) == "function" then
@@ -34652,7 +34679,33 @@ local function bw2AttachModuleMethods(mod, nativeMod, displayName)
 	end
 
 	function mod:Clean(cleanObj)
-		return bw2RegisterClean(cleanObj)
+		if cleanObj == nil then
+			return nil
+		end
+		local entry = bw2CleanEntry(cleanObj)
+		mod._cleanObjects = mod._cleanObjects or {}
+		table.insert(mod._cleanObjects, entry)
+		if nativeMod ~= nil and type(nativeMod.clean) == "function" then
+			local ok = pcall(function()
+				nativeMod:clean(entry)
+			end)
+			if ok then
+				return cleanObj
+			end
+		end
+		bw2RegisterClean(entry)
+		return cleanObj
+	end
+
+	function mod:_cleanAll()
+		if type(self._cancelRun) == "function" then
+			pcall(self._cancelRun)
+		end
+		local objects = self._cleanObjects or {}
+		self._cleanObjects = {}
+		for _, entry in ipairs(objects) do
+			bw2DisconnectClean(entry)
+		end
 	end
 
 	return mod
@@ -34676,7 +34729,170 @@ local function bw2SlinkyCategory(name)
 end
 
 local BW2_AURA_NAMES = {KillAuraV1 = true, KillAuraV2 = true, KillAuraV3 = true, KillAuraV4 = true, KillAuraV5 = true}
-	local bw2AuraOnAt = {}
+local BW2_ALL_AURAS = {"KillAuraV1", "KillAuraV2", "KillAuraV3", "KillAuraV4", "KillAuraV5", "Killaura"}
+local bw2AuraOnAt = {}
+local bw2AuraSequence = 0
+local bw2ActiveAura = nil
+local bw2AuraChangeGuard = false
+local bw2CoordinatorReady = false
+
+local function bw2MarkAura(name, enabled)
+    if enabled then
+        if bw2AuraOnAt[name] == nil then
+            bw2AuraSequence = bw2AuraSequence + 1
+            bw2AuraOnAt[name] = bw2AuraSequence
+        end
+    else
+        bw2AuraOnAt[name] = nil
+    end
+end
+
+local function bw2NativeAura(name)
+    if name == "Killaura" then
+        return NightBladeTestGui.modules and NightBladeTestGui.modules[name]
+    end
+    local module = vape.Modules[name]
+    if module and module._native then return module._native end
+    return NightBladeTestGui.modules and NightBladeTestGui.modules[name]
+end
+
+local function bw2IsAuraOn(name)
+    if name == "Killaura" then
+        local native = bw2NativeAura(name)
+        return native ~= nil and native.enabled == true
+    end
+    local module = vape.Modules[name]
+    if not module then return false end
+    local native = bw2NativeAura(name)
+    if native then return native.enabled == true end
+    return module.Enabled == true
+end
+
+local function bw2SetNativeBlock(blocked)
+    pcall(function()
+        local e = getgenv and getgenv()
+        if e then e.__NightBladeKillAuraBlocked = blocked == true end
+        if type(shared) == "table" then shared.__NightBladeKillAuraBlocked = blocked == true end
+    end)
+end
+
+local function bw2UpdateNativeBlock()
+    local anyOnyx = false
+    for _, name in ipairs(BW2_ALL_AURAS) do
+        if name ~= "Killaura" and bw2IsAuraOn(name) then
+            anyOnyx = true
+            break
+        end
+    end
+    bw2SetNativeBlock(anyOnyx)
+end
+
+local function bw2DisableAura(name)
+    bw2AuraOnAt[name] = nil
+    local module = vape.Modules[name]
+    if module then
+        if type(module.Toggle) == "function" then
+            pcall(module.Toggle, module, false)
+        end
+        module.Enabled = false
+        if type(module._cleanAll) == "function" then
+            pcall(module._cleanAll, module)
+        end
+    end
+    local native = bw2NativeAura(name)
+    if native and native.enabled and type(native.flip) == "function" then
+        pcall(native.flip, native)
+    end
+end
+
+local function bw2RefreshActive()
+    for _, name in ipairs(BW2_ALL_AURAS) do
+        if name ~= "Killaura" then
+            local module = vape.Modules[name]
+            local native = bw2NativeAura(name)
+            if module and native then
+                local on = native.enabled == true
+                if module.Enabled ~= on then
+                    module.Enabled = on
+                    if not on and type(module._cleanAll) == "function" then
+                        pcall(module._cleanAll, module)
+                    end
+                end
+            end
+        end
+    end
+    local best, bestAt = nil, -1
+    for _, name in ipairs(BW2_ALL_AURAS) do
+        local auraOn = bw2IsAuraOn(name)
+        bw2MarkAura(name, auraOn)
+        if auraOn then
+            local at = bw2AuraOnAt[name] or 0
+            if at >= bestAt then
+                best, bestAt = name, at
+            end
+        end
+    end
+    bw2ActiveAura = best
+end
+
+local function bw2AuraChanged(name, enabled)
+    if not (BW2_AURA_NAMES[name] or name == "Killaura") then return end
+    bw2MarkAura(name, enabled == true)
+    if not bw2CoordinatorReady then
+        bw2UpdateNativeBlock()
+        return
+    end
+    if bw2AuraChangeGuard then return end
+    bw2AuraChangeGuard = true
+    local ok, err = pcall(function()
+        if enabled == true then
+            bw2ActiveAura = name
+            bw2MarkAura(name, true)
+            for _, other in ipairs(BW2_ALL_AURAS) do
+                if other ~= name and bw2IsAuraOn(other) then
+                    bw2DisableAura(other)
+                end
+            end
+        else
+            bw2MarkAura(name, false)
+            local module = vape.Modules[name]
+            if module and type(module._cleanAll) == "function" then
+                pcall(module._cleanAll, module)
+            end
+        end
+        bw2RefreshActive()
+        bw2UpdateNativeBlock()
+    end)
+    bw2AuraChangeGuard = false
+    if not ok then bw2ReportError("aura coordinator", err) end
+end
+
+local function bw2EnforceSingleAura()
+    if not bw2CoordinatorReady then
+        bw2UpdateNativeBlock()
+        return
+    end
+    if bw2AuraChangeGuard then return end
+    bw2AuraChangeGuard = true
+    local ok, err = pcall(function()
+        bw2RefreshActive()
+        local active = bw2ActiveAura
+        for _, name in ipairs(BW2_ALL_AURAS) do
+            if name ~= active and bw2IsAuraOn(name) then
+                bw2DisableAura(name)
+            end
+        end
+        bw2UpdateNativeBlock()
+    end)
+    bw2AuraChangeGuard = false
+    if not ok then bw2ReportError("aura enforcement", err) end
+end
+
+pcall(function()
+    local e = getgenv and getgenv()
+    if e then e.__NightBladeAuraChanged = bw2AuraChanged end
+    if type(shared) == "table" then shared.__NightBladeAuraChanged = bw2AuraChanged end
+end)
 
 	local function bw2CreateModule(catName, info)
 	info = info or {}
@@ -34687,6 +34903,7 @@ local BW2_AURA_NAMES = {KillAuraV1 = true, KillAuraV2 = true, KillAuraV3 = true,
 	local BW2_MANUAL_TAB = {KillAuraV1 = "Combat", KillAuraV2 = "Combat", KillAuraV3 = "Combat", KillAuraV4 = "Combat", KillAuraV5 = "Combat", Scaffold = "Utility", Nuker = "Move", Invisible = "Move", AutoKit = "Kits", ProximityExtender = "Utility", ProximityPromptDuration = "Utility", FastConsume = "Utility"}
 	local effectiveCat = BW2_MANUAL_CATEGORY[displayName] or catName
 	local mod = bw2CreateDummyModule(displayName)
+	mod._cancelRun = info._nightBladeCancel
 	-- moduly z Size (overlaye Legit: Keystrokes, FPS, Clock, Memory, Ping): Vape daje im .Children (Frame w PlayerGui)
 	if info.Size ~= nil then
 		local overlayFrame = Instance.new("Frame")
@@ -34717,28 +34934,20 @@ local BW2_AURA_NAMES = {KillAuraV1 = true, KillAuraV2 = true, KillAuraV3 = true,
 				label = displayName,
 				tab = BW2_MANUAL_TAB[displayName],
 				about = info.Tooltip or info.HoverText,
+				onStateChange = function(on)
+					mod.Enabled = on == true
+					if BW2_AURA_NAMES[displayName] then
+						pcall(bw2AuraChanged, displayName, on == true)
+					end
+				end,
 				toggled = function()
 					local en = false
 					pcall(function()
 						en = nativeMod ~= nil and nativeMod.enabled == true
 					end)
 					mod.Enabled = en
-					if en and BW2_AURA_NAMES[displayName] then
-						bw2AuraOnAt[displayName] = os.clock()
-						for otherName in pairs(BW2_AURA_NAMES) do
-							if otherName ~= displayName then
-								local other = vape.Modules[otherName]
-								if other ~= nil and other.Enabled then
-									pcall(function() other:Toggle(false) end)
-								end
-							end
-						end
-						pcall(function()
-							local nativeK = NightBladeTestGui.modules and NightBladeTestGui.modules["Killaura"]
-							if nativeK ~= nil and nativeK.enabled == true and type(nativeK.flip) == "function" then
-								nativeK:flip()
-							end
-						end)
+					if BW2_AURA_NAMES[displayName] then
+						pcall(bw2AuraChanged, displayName, en)
 					end
 					if mod.Children ~= nil then
 						pcall(function()
@@ -34747,6 +34956,9 @@ local BW2_AURA_NAMES = {KillAuraV1 = true, KillAuraV2 = true, KillAuraV3 = true,
 					end
 					if type(info.Function) == "function" then
 						bw2SafeFunction(info.Function, displayName, en)
+					end
+					if not en and type(mod._cleanAll) == "function" then
+						pcall(mod._cleanAll, mod)
 					end
 				end,
 			})
@@ -34777,17 +34989,36 @@ local BW2_AURA_NAMES = {KillAuraV1 = true, KillAuraV2 = true, KillAuraV3 = true,
 	mod.Object = bw2MakeObjectProxy(nativeMod)
 	bw2AttachModuleMethods(mod, nativeMod, displayName)
 	function mod.Toggle(self, state)
+		local target = state
 		if nativeMod ~= nil then
-			pcall(function()
-				local current = nativeMod.enabled == true
-				if state == nil or state ~= current then
+			if target == nil then
+				target = not (nativeMod.enabled == true)
+			else
+				target = not not target
+			end
+			local current = nativeMod.enabled == true
+			local ok = pcall(function()
+				if target ~= current then
 					nativeMod:flip()
 				end
 			end)
+			if not ok then
+				return
+			end
+			mod.Enabled = nativeMod.enabled == true
+			if mod.Children ~= nil then
+				pcall(function()
+					mod.Children.Visible = mod.Enabled
+				end)
+			end
+			if BW2_AURA_NAMES[displayName] then
+				pcall(bw2AuraChanged, displayName, mod.Enabled == true)
+			end
 		else
-			local target = state
 			if target == nil then
 				target = not mod.Enabled
+			else
+				target = not not target
 			end
 			if target ~= mod.Enabled then
 				mod.Enabled = target
@@ -34796,10 +35027,19 @@ local BW2_AURA_NAMES = {KillAuraV1 = true, KillAuraV2 = true, KillAuraV3 = true,
 						mod.Children.Visible = target
 					end)
 				end
+				if target and BW2_AURA_NAMES[displayName] then
+					pcall(bw2AuraChanged, displayName, true)
+				end
 				if type(info.Function) == "function" then
 					bw2SafeFunction(info.Function, displayName, target)
 				end
+				if not target and BW2_AURA_NAMES[displayName] then
+					pcall(bw2AuraChanged, displayName, false)
+				end
 			end
+		end
+		if not mod.Enabled and type(mod._cleanAll) == "function" then
+			pcall(mod._cleanAll, mod)
 		end
 	end
 	vape.Modules[displayName] = mod
@@ -34950,47 +35190,7 @@ vape.CreateOverlay = function(self, info)
 	end
 	return overlay
 end
-	-- Natywna killaura AlSploit ("Killaura") zostaje w menu. Pilnujemy tylko, zeby
-	-- nigdy nie dzialala jednoczesnie z aura Onyx (V1-V5): wygrywa ostatnio wlaczona.
-	task.spawn(function()
-		local wasNativeOn = false
-		local nativeOnAt = 0
-		while true do
-			task.wait(0.4)
-			pcall(function()
-				local modules = NightBladeTestGui.modules
-				local native = modules and modules["Killaura"]
-				local nativeOn = native ~= nil and native.enabled == true
-				if nativeOn and not wasNativeOn then
-					nativeOnAt = os.clock()
-				end
-				wasNativeOn = nativeOn
-				if nativeOn then
-					local latestOnyxAt = 0
-					local anyOnyx = false
-					for auraName in pairs(BW2_AURA_NAMES) do
-						local auraMod = vape.Modules[auraName]
-						if auraMod ~= nil and auraMod.Enabled then
-							anyOnyx = true
-							latestOnyxAt = math.max(latestOnyxAt, bw2AuraOnAt[auraName] or 0)
-						end
-					end
-					if anyOnyx then
-						if nativeOnAt > latestOnyxAt then
-							for auraName in pairs(BW2_AURA_NAMES) do
-								local auraMod = vape.Modules[auraName]
-								if auraMod ~= nil and auraMod.Enabled then
-									pcall(function() auraMod:Toggle(false) end)
-								end
-							end
-						elseif type(native.flip) == "function" then
-							native:flip()
-						end
-					end
-				end
-			end)
-		end
-	end)
+	-- Aura changes are coordinated synchronously by onStateChange.
 
 	-- transplant: header gry Onyx (bedwars/store/entitylib.start) + wybrane moduly
 	local TRANSPLANT_SRC = [==[
@@ -35098,16 +35298,34 @@ end
 local function wrapModuleFunction(settings)
 	local fn = type(settings) == 'table' and settings.Function
 	if type(fn) ~= 'function' then return end
-	local enableThread
+	local runThread
+	local function cancelRun()
+		if runThread and runThread ~= coroutine.running() and coroutine.status(runThread) ~= 'dead' then
+			pcall(task.cancel, runThread)
+		end
+		runThread = nil
+	end
+	settings._nightBladeCancel = cancelRun
 	settings.Function = function(state, ...)
 		local current = coroutine.running()
-		if state and enableThread and enableThread ~= current and coroutine.status(enableThread) == 'suspended' then
-			pcall(task.cancel, enableThread)
-		end
+		local previous = runThread
 		if state then
-			enableThread = current
+			if previous and previous ~= current and coroutine.status(previous) ~= 'dead' then
+				pcall(task.cancel, previous)
+			end
+			runThread = current
 		end
-		return fn(state, ...)
+		local result = table.pack(pcall(fn, state, ...))
+		if not state and previous and previous ~= current and coroutine.status(previous) ~= 'dead' then
+			pcall(task.cancel, previous)
+		end
+		if runThread == current then
+			runThread = nil
+		end
+		if not result[1] then
+			error(result[2], 0)
+		end
+		return table.unpack(result, 2, result.n)
 	end
 end
 
@@ -39480,11 +39698,11 @@ run(function()
 				local core = store.kaV2
 				if not core then
 					notif('KillAuraV2', 'Killaura core is not loaded', 4)
-					KillAuraV2:Toggle()
+					KillAuraV2:Toggle(false)
 					return
 				end
 				local old = vape.Modules.KillAuraV1
-				if old and old.Enabled then old:Toggle() end
+				if old and old.Enabled then old:Toggle(false) end
 				table.clear(hitTimes)
 				table.clear(sendTimes)
 				KillAuraV2:Clean(vapeEvents.EntityDamageEvent.Event:Connect(function(damageTable)
@@ -39501,7 +39719,7 @@ run(function()
 				repeat
 					local oldKA = vape.Modules.KillAuraV1
 					if oldKA and oldKA.Enabled then
-						KillAuraV2:Toggle()
+						KillAuraV2:Toggle(false)
 						break
 					end
 					if calibRequested and calibIndex == 0 then
@@ -39794,12 +40012,12 @@ run(function()
 			local core = store.kaV2
 			if not core then
 				notif('KillAuraV3', 'Killaura core is not loaded', 4)
-				KillAuraV3:Toggle()
+				KillAuraV3:Toggle(false)
 				return
 			end
 			for _, name in {'KillAuraV1', 'KillAuraV2'} do
 				local other = vape.Modules[name]
-				if other and other.Enabled then other:Toggle() end
+				if other and other.Enabled then other:Toggle(false) end
 			end
 			table.clear(hitTimes)
 			if HighHitreg.Enabled then core.setSwingBuffer(true) end
@@ -40221,10 +40439,11 @@ run(function()
 			end
 
 			KillAuraV3:Clean(runService.Heartbeat:Connect(function(dt)
+				if not KillAuraV3.Enabled then return end
 				for _, name in {'KillAuraV1', 'KillAuraV2'} do
 					local other = vape.Modules[name]
 					if other and other.Enabled then
-						KillAuraV3:Toggle()
+						KillAuraV3:Toggle(false)
 						return
 					end
 				end
@@ -40607,12 +40826,12 @@ run(function()
 			local core = store.kaV2
 			if not core then
 				notif('KillAuraV4', 'Killaura core is not loaded', 4)
-				KillAuraV4:Toggle()
+				KillAuraV4:Toggle(false)
 				return
 			end
 			for _, name in OTHER_AURAS do
 				local other = vape.Modules[name]
-				if other and other.Enabled then other:Toggle() end
+				if other and other.Enabled then other:Toggle(false) end
 			end
 			table.clear(hitTimes)
 			core.setSwingBuffer(true)
@@ -40806,7 +41025,7 @@ run(function()
 			local function frameStep(dt)
 				-- another killaura is on while this one runs: stand down
 				if otherAuraOn() then
-					KillAuraV4:Toggle()
+					KillAuraV4:Toggle(false)
 					return
 				end
 				-- a module switched off on the way in restores the old swing buffer after ours; keep it off
@@ -41151,12 +41370,12 @@ run(function()
 			local core = store.kaV2
 			if not core then
 				notif('KillAuraV5', 'Killaura core is not loaded', 4)
-				KillAuraV5:Toggle()
+				KillAuraV5:Toggle(false)
 				return
 			end
 			for _, name in {'KillAuraV1', 'KillAuraV2', 'KillAuraV3', 'KillAuraV4'} do
 				local other = vape.Modules[name]
-				if other and other.Enabled then other:Toggle() end
+				if other and other.Enabled then other:Toggle(false) end
 			end
 			table.clear(hitTimes)
 			core.setSwingBuffer(true)
@@ -41387,10 +41606,11 @@ run(function()
 			end
 
 			KillAuraV5:Clean(runService.Heartbeat:Connect(function(dt)
+				if not KillAuraV5.Enabled then return end
 				for _, name in {'KillAuraV1', 'KillAuraV2', 'KillAuraV3', 'KillAuraV4'} do
 					local other = vape.Modules[name]
 					if other and other.Enabled then
-						KillAuraV5:Toggle()
+						KillAuraV5:Toggle(false)
 						return
 					end
 				end
@@ -44061,6 +44281,8 @@ end)
 		local e = getgenv and getgenv()
 		if e and bw2PrevVape ~= nil then e.vape = bw2PrevVape end
 	end)
+	bw2CoordinatorReady = true
+	pcall(bw2EnforceSingleAura)
 	-- diagnostyka konsolowa (bez powiadomien): warn tylko jesli modul faktycznie nie wstal w GUI
 	pcall(function()
 		local function bw2CheckModule(name)
